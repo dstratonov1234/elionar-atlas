@@ -1412,27 +1412,71 @@ body.reading #atlas {
   height: 40px;
   text-decoration: none;
 }
-#album:focus-visible, #album:hover { background:#203642; color: white; }
-#bottom { bottom:max(var(--pad),env(safe-area-inset-bottom)); }
-#loading progress { width: min(225px,60vw); height: 4px; accent-color:var(--gold); }
-#retry { color:var(--gold); padding:10px; pointer-events:auto; border:1px solid var(--edge); }
-.book-only #bottom { display:flex }
-.book-only #help, .book-only #guide, .book-only progress { display:none }
-@container(max-width: 905px) {
-  #guide { display:none }
-  #album { padding:0 11px; font-size:13px; height:36px; }
+#album:focus-visible,
+#album:hover {
+  background: #203642;
+  color: white;
 }
-@container(max-height:510px) {
-  #guide {display:none}
-  #bottom:has(~ #tips:not([hidden])) #album {display:none}
+#bottom {
+  bottom: max(var(--pad), env(safe-area-inset-bottom));
 }
-#atlas #places, #atlas #ports, #atlas #tips, #atlas #fact { z-index:6; }
-#atlas #bottom:has(~ #tips:not([hidden])) #guide {display:none}
-#atlas.sailing #album { display:none; }
-@container(min-width:906px) and (max-width: 1320px) {
-  #guide { display:none; }
+#loading progress {
+  width: min(225px, 60vw);
+  height: 4px;
+  accent-color: var(--gold);
 }
-#loading span { text-shadow:0 1px 6px #000 }
+#retry {
+  color: var(--gold);
+  padding: 10px;
+  pointer-events: auto;
+  border: 1px solid var(--edge);
+}
+.book-only #bottom {
+  display: flex;
+}
+.book-only #help,
+.book-only #guide,
+.book-only progress {
+  display: none;
+}
+@container (max-width: 905px) {
+  #guide {
+    display: none;
+  }
+  #album {
+    padding: 0 11px;
+    font-size: 13px;
+    height: 36px;
+  }
+}
+@container (max-height:510px) {
+  #guide {
+    display: none;
+  }
+  #bottom:has(~ #tips:not([hidden])) #album {
+    display: none;
+  }
+}
+#atlas #places,
+#atlas #ports,
+#atlas #tips,
+#atlas #fact {
+  z-index: 6;
+}
+#atlas #bottom:has(~ #tips:not([hidden])) #guide {
+  display: none;
+}
+#atlas.sailing #album {
+  display: none;
+}
+@container (min-width:906px) and (max-width: 1320px) {
+  #guide {
+    display: none;
+  }
+}
+#loading span {
+  text-shadow: 0 1px 6px #000;
+}
 </style>
 </head>
 <body>
@@ -2122,6 +2166,7 @@ function change(m) {
     if (scene().loadError) meshFailure();
     else progress();
   }
+  queueMicrotask(ensureView);
   repaint();
 }
 function choose(id, m, card = true) {
@@ -2282,7 +2327,7 @@ function events() {
   });
   canvas.addEventListener('webglcontextlost', (e) => {
     e.preventDefault();
-    unavailable('Устройство остановило показ 3D. Перезагрузите страницу или откройте файлы GLB.');
+    unavailable('Устройство остановило показ 3D. Обновите страницу или откройте галерею с облётом планеты.');
   });
 }
 function unavailable(message) {
@@ -2292,10 +2337,12 @@ function unavailable(message) {
 }
 // Hosted edition: unmodified gzip meshes, small initial document and direct links.
 const sources = {"world-data": ["world-27e67383cb3f58.bin", 10945361], "map-data": ["map-f3a446f54327f0.bin", 11521666]};
-const anchor = location.hash.slice(1);
 const results = new Map();
-const requestView = anchor.startsWith('place=') ? anchor.slice(6) : '';
-const firstRegion = anchor === 'region' || Object.hasOwn(atlas.region, requestView);
+const slim = matchMedia('(max-width:1050px)');
+const compactNetwork = () =>
+  slim.matches || navigator.connection?.saveData || matchMedia('(pointer:coarse)').matches;
+const bookCoversAtlas = () => slim.matches && !$('reader').hidden;
+const pendingModels = new Map();
 
 function progress() {
   const key = mode ? 'map-data' : 'world-data';
@@ -2332,20 +2379,71 @@ async function hostedMesh(key) {
   }
 }
 
-function openChapter() {
+function routeAtlas() {
+  const anchor = location.hash.slice(1);
   if (anchor === 'book' || anchor.startsWith('book=')) {
-    $('read').click();
+    if ($('reader').hidden) $('read').click();
+    $('contents').click();
     const id = anchor.slice(5);
     if (Object.hasOwn(atlas.chapters, id)) {
-      [...document.querySelectorAll('.chapter-link')].find((x) => x.dataset.chapter === id)?.click();
+      [...document.querySelectorAll('.chapter-link')]
+        .find((x) => x.dataset.chapter === id)
+        ?.click();
     }
+    return;
   }
+  if (!view) return;
+  const id = anchor.startsWith('place=') ? anchor.slice(6) : '';
+  const m = Number(anchor === 'region' || Object.hasOwn(atlas.region, id));
+  change(m);
+  if (!$('reader').hidden) $('shut').click();
+  if (id && Object.hasOwn(atlas.index, id)) choose(id, m);
+  if (anchor === 'routes') sail('*');
+}
+
+async function fetchModel(model) {
+  if (model.vao || model.loadError) return;
+  if (pendingModels.has(model)) return pendingModels.get(model);
+  const resource = geometry(model, model === globe ? 'world-data' : 'map-data')
+    .then(() => repaint())
+    .catch((e) => {
+      model.loadError = true;
+      if (scene() === model) meshFailure();
+      console.warn(e);
+    })
+    .finally(() => pendingModels.delete(model));
+  pendingModels.set(model, resource);
+  return resource;
+}
+
+async function ensureView() {
+  if (!gl || !view || document.body.classList.contains('book-only')) return;
+  const flags = document.documentElement.dataset;
+  if (bookCoversAtlas()) {
+    flags.ready = 'book';
+    return;
+  }
+  const target = scene();
+  if (!target.vao) {
+    flags.ready = 'loading';
+    progress();
+    await fetchModel(target);
+  }
+  if (scene() !== target || bookCoversAtlas() || !target.vao) return;
+  // draw() hides the spinner after submitting the first frame to WebGL.
+  await new Promise((resolve) => requestAnimationFrame(resolve));
+  if (scene() !== target || bookCoversAtlas()) return;
+  if (!compactNetwork()) await fetchModel(target === globe ? relief : globe);
+  if (scene() === target && $('loading').hidden && !bookCoversAtlas()) flags.ready = 'yes';
 }
 
 async function start() {
+  addEventListener('hashchange', routeAtlas);
   if (!gl || !window.DecompressionStream || !window.TransformStream) {
-    unavailable('В этом браузере 3D недоступно. Здесь можно открыть книгу и галерею с облётом планеты.');
-    openChapter();
+    unavailable(
+      'В этом браузере 3D недоступно. Здесь можно открыть книгу и галерею с облётом планеты.',
+    );
+    routeAtlas();
     return;
   }
   setup();
@@ -2353,28 +2451,13 @@ async function start() {
   makeLabels();
   announce();
   events();
-  if (firstRegion) change(1);
-  if (requestView && Object.hasOwn(atlas.index, requestView)) {
-    choose(requestView, firstRegion ? 1 : 0);
-  }
-  openChapter();
-  progress();
-  if (anchor === 'routes') sail('*');
-  const jobs = [[globe, 'world-data'], [relief, 'map-data']];
-  if (firstRegion) jobs.reverse();
-  for (const [model, key] of jobs) {
-    try {
-      await geometry(model, key);
-    } catch (e) {
-      model.loadError = true;
-      if (scene() === model) meshFailure();
-      console.warn(e);
-      continue;
-    }
-    repaint();
-    await new Promise((resolve) => requestAnimationFrame(resolve));
-  }
-  if (globe.vao && relief.vao) document.documentElement.dataset.ready = 'yes';
+  routeAtlas();
+  new MutationObserver(ensureView).observe($('reader'), {
+    attributes: true,
+    attributeFilter: ['hidden'],
+  });
+  slim.addEventListener('change', ensureView);
+  await ensureView();
 }
 
 function meshFailure() {
@@ -2384,9 +2467,11 @@ function meshFailure() {
   $('retry').hidden = false;
 }
 $('retry').onclick = () => location.reload();
-queueMicrotask(() => start().catch(() =>
-  unavailable('Не удалось запустить 3D. Книга, рендеры и видео доступны отдельно.'),
-));
+queueMicrotask(() =>
+  start().catch(() =>
+    unavailable('Не удалось запустить 3D. Книга, рендеры и видео доступны отдельно.'),
+  ),
+);
 
 const allLanes = '*';
 const routes = atlas.voyages;
