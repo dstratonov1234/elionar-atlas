@@ -1,0 +1,308 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#06131f">
+<meta name="color-scheme" content="dark">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'">
+<link rel="icon" href="../thumbs/Globe.webp">
+<title>Элионар · Галерея</title>
+<style>:root{color-scheme:dark;--paper:#fff5dc;--gold:#e7c68a;--faint:#b9cbd0;--line:#2a414e;--bg:#06131f;scroll-padding-top:86px}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);font:16px/1.55 system-ui,sans-serif;color:var(--paper);-webkit-font-smoothing:antialiased}
+a{color:var(--gold);text-decoration:none}
+a:hover,button:hover{color:#fff}
+:focus-visible{outline:2px solid var(--gold);outline-offset:4px}
+header{position:sticky;z-index:4;top:0;background:#06131fea;border-bottom:1px solid var(--line);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+header>div,main{width:min(1240px,90%);margin:auto}
+header>div,nav,.tools,.paging,footer{display:flex;align-items:center;justify-content:space-between}
+header>div{height:65px;font-size:15px}
+nav{gap:clamp(15px,3vw,40px)}
+nav a{color:var(--faint)}
+b{color:var(--gold);font-weight:400}
+.back{font-weight:550}
+.back b{margin-right:6px}
+.cover{display:grid;grid-template-columns:1.05fr 1fr;align-items:center;gap:7%;padding:42px 0 64px}
+.lead{max-width:495px}
+.film{border:1px solid var(--line);border-radius:18px;overflow:hidden;background:#030c18}
+video{width:100%;display:block;aspect-ratio:1}
+.kicker,#count{font-size:12px;color:var(--gold);text-transform:uppercase;letter-spacing:.18em;font-weight:600}
+h1,h2,h3,#name{font-family:Georgia,'Times New Roman',serif;font-weight:400;line-height:1.06}
+h1{font-size:clamp(60px,7.6vw,116px);margin:.2em 0}
+p{max-width:70ch;color:var(--faint);font-size:clamp(16px,1.4vw,19px)}
+.lead p{margin:0 0 30px}
+small{color:var(--faint);font-size:14px}
+.cta{display:inline-block;border:1px solid #e7c68a80;border-radius:9px;padding:11px 16px;margin-right:16px;background:#bc873014;color:#ffe5b5}
+#views, #lore{border-top:1px solid var(--line);padding-top:43px}
+h2{margin:20px 0 24px;font-size:clamp(32px,3.25vw,52px)}
+.set{margin-bottom:56px}
+.grid{display:grid;gap:20px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.n2,.n4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.n5{grid-template-columns:repeat(5,minmax(0,1fr))}
+article{position:relative;min-width:0}
+.shot{display:block;color:var(--paper)}
+.shot img{display:block;object-fit:cover;width:100%;height:auto;aspect-ratio:16 / 9;background:#0b2134;border-radius:9px;transition:filter .18s}
+.n5 img{aspect-ratio:1}
+.shot[data-key="Globe"] img{object-fit:contain;background:#020b17}
+.shot:hover img{filter:brightness(1.16)}
+.shot span{display:flex;align-items:baseline;gap:10px;padding:13px 30px 0 0;font:clamp(18px,1.65vw,22px)/1.25 Georgia,serif}
+em{font:500 12px system-ui;color:var(--gold);letter-spacing:.05em}
+.pin{position:absolute;right:0;bottom:-7px;width:35px;height:39px;text-align:right;font-size:20px}
+#lore{max-width:920px;margin:80px auto 52px}
+h3{font-size:clamp(24px,2.4vw,32px);margin:44px 0 18px}
+details{border-top:1px solid var(--line)}
+summary{display:flex;gap:18px;list-style:none;cursor:pointer;padding:18px 0;align-items:baseline;font-size:17px}
+summary::-webkit-details-marker{display:none}
+summary:after{content:'+';margin-left:auto;color:var(--gold)}
+details[open]>summary:after{content:'−'}
+details p,details small{display:block;margin:0 26px 16px 34px;max-width:76ch}
+details small{color:var(--gold)}
+footer{border-top:1px solid var(--line);padding:28px 0 42px}
+dialog{border:0;background:#020b13;color:var(--paper);width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;margin:auto;padding:0}
+dialog::backdrop{background:#020b13}
+html:has(dialog[open]){overflow:hidden}
+.full{height:100%;display:grid;grid-template-rows:auto 1fr auto;gap:10px;padding:max(10px,env(safe-area-inset-top)) max(14px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(14px,env(safe-area-inset-left))}
+.tools,.paging{gap:15px;width:min(1100px,100%);margin:auto}
+.tools{font-size:14px}
+#orig{margin-left:auto;color:var(--faint)}
+button{background:#132433;border:1px solid var(--line);border-radius:50%;height:44px;width:44px;flex-shrink:0;color:var(--gold);cursor:pointer;font-size:23px}
+#screen{position:relative;overflow:hidden;touch-action:pan-y pinch-zoom}
+#still{position:absolute;inset:0;object-fit:contain;width:100%;height:100%}
+.paging{text-align:center}
+#name{font-size:clamp(20px,2vw,30px);margin:6px 0}
+@media(max-width:980px){.n5{grid-template-columns:repeat(3,minmax(0,1fr))}.lead small{display:block;margin-top:9px}.cover{gap:5%}.lead p{margin-bottom:18px}}
+@media(max-width:735px){.cover{display:flex;flex-direction:column;gap:24px;padding:20px 0 40px}.lead,.film{width:100%;max-width:520px}.lead small{display:inline}.lead h1{font-size:54px}.grid{grid-template-columns:1fr}.n5{grid-template-columns:repeat(2,minmax(0,1fr))}.set{margin-bottom:44px}.kicker,#count{font-size:11px}header>div,footer{font-size:14px}header>div{height:56px}nav{gap:16px}summary{gap:11px;font-size:16px}details p,details small{margin-left:26px;margin-right:8px}.pin{bottom:-8px}.shot span{padding-top:10px;gap:7px;font-size:20px}.n5 span{font-size:17px}.n5 em{display:none}.n5 .pin{font-size:17px}.tools{font-size:13px}#lore{margin-top:50px}}
+@media(max-width:365px){header>div{font-size:13px}nav{gap:11px}.lead small{font-size:12px}.cta{padding:10px}.grid{gap:17px}.n5 span{font-size:16px;padding-right:22px}}
+</style>
+</head>
+<body>
+<header><div>
+<a href="../" class="back"><b>←</b> 3D-атлас</a>
+<nav><a href="#views">Виды</a><a href="#lore">Разбор</a><a href="../#book">Книга <b>↗</b></a></nav>
+</div></header>
+<main>
+<section class="cover" id="orbit">
+<div class="film"><video muted playsinline controls loop preload="none" poster="../thumbs/Globe.webp" aria-label="Облёт четырёх материков Элионара" src="../orbit.mp4"></video></div>
+<div class="lead">
+<div class="kicker">Second Wind &nbsp; / &nbsp; Галерея</div>
+<h1>Элионар</h1>
+<p>Облёт начинается над Внутренним морем. За Белым хребтом покажутся озёра Мерета, за Дымными островами — Тарен.</p>
+<a class="cta" href="../orbit.mp4">Открыть видео <b>↗</b></a><small>24 с · без звука</small>
+</div>
+</section>
+<div id="views" class="kicker">Атлас &nbsp; / &nbsp; 21 вид</div>
+<section class="set"><h2>Общие виды</h2><div class="grid n3">
+<article>
+<a class="shot" href="../images/Elionar.webp" data-key="Elionar" data-place="../#region" data-size="6144 × 3456">
+<img src="../thumbs/Elionar.webp" width="6144" height="3456" loading="lazy" decoding="async" alt="Внутреннее море">
+<span><em>01</em>Внутреннее море</span></a>
+<a href="../#region" class="pin" aria-label="Внутреннее море на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Oblique.webp" data-key="Oblique" data-place="../#place=SouthPass" data-size="4096 × 2304">
+<img src="../thumbs/Oblique.webp" width="4096" height="2304" loading="lazy" decoding="async" alt="Над Южным проходом">
+<span><em>02</em>Над Южным проходом</span></a>
+<a href="../#place=SouthPass" class="pin" aria-label="Над Южным проходом на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Globe.webp" data-key="Globe" data-place="../" data-size="3200 × 3200">
+<img src="../thumbs/Globe.webp" width="3200" height="3200" loading="lazy" decoding="async" alt="Планета Элионар">
+<span><em>03</em>Планета Элионар</span></a>
+<a href="../" class="pin" aria-label="Планета Элионар на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Дальние земли</h2><div class="grid n5">
+<article>
+<a class="shot" href="../images/Meret.webp" data-key="Meret" data-place="../#place=Meret" data-size="2048 × 2048">
+<img src="../thumbs/Meret.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Мерет">
+<span><em>04</em>Мерет</span></a>
+<a href="../#place=Meret" class="pin" aria-label="Мерет на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Olna.webp" data-key="Olna" data-place="../#place=Olna" data-size="2048 × 2048">
+<img src="../thumbs/Olna.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Олна">
+<span><em>05</em>Олна</span></a>
+<a href="../#place=Olna" class="pin" aria-label="Олна на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Saor.webp" data-key="Saor" data-place="../#place=Saor" data-size="2048 × 2048">
+<img src="../thumbs/Saor.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Саор">
+<span><em>06</em>Саор</span></a>
+<a href="../#place=Saor" class="pin" aria-label="Саор на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Taren.webp" data-key="Taren" data-place="../#place=Taren" data-size="2048 × 2048">
+<img src="../thumbs/Taren.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Тарен">
+<span><em>07</em>Тарен</span></a>
+<a href="../#place=Taren" class="pin" aria-label="Тарен на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Ice.webp" data-key="Ice" data-place="../#place=Drift" data-size="2048 × 2048">
+<img src="../thumbs/Ice.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Плавучие льды">
+<span><em>08</em>Плавучие льды</span></a>
+<a href="../#place=Drift" class="pin" aria-label="Плавучие льды на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Валарис</h2><div class="grid n4">
+<article>
+<a class="shot" href="../images/Valaris.webp" data-key="Valaris" data-place="../#place=Valaris" data-size="2880 × 1620">
+<img src="../thumbs/Valaris.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Долина Эрны">
+<span><em>09</em>Долина Эрны</span></a>
+<a href="../#place=Valaris" class="pin" aria-label="Долина Эрны на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Helianor.webp" data-key="Helianor" data-place="../#place=Helianor" data-size="2880 × 1620">
+<img src="../thumbs/Helianor.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Гелианор">
+<span><em>10</em>Гелианор</span></a>
+<a href="../#place=Helianor" class="pin" aria-label="Гелианор на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Brinnholm.webp" data-key="Brinnholm" data-place="../#place=Brinnholm" data-size="2880 × 1620">
+<img src="../thumbs/Brinnholm.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Бриннхольм">
+<span><em>11</em>Бриннхольм</span></a>
+<a href="../#place=Brinnholm" class="pin" aria-label="Бриннхольм на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Frontier.webp" data-key="Frontier" data-place="../#place=Barracks" data-size="2880 × 1620">
+<img src="../thumbs/Frontier.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Казармы и западная застава">
+<span><em>12</em>Казармы и западная застава</span></a>
+<a href="../#place=Barracks" class="pin" aria-label="Казармы и западная застава на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Каирос</h2><div class="grid n4">
+<article>
+<a class="shot" href="../images/Kairos.webp" data-key="Kairos" data-place="../#place=Tir" data-size="2880 × 1620">
+<img src="../thumbs/Kairos.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Каналы Тира">
+<span><em>13</em>Каналы Тира</span></a>
+<a href="../#place=Tir" class="pin" aria-label="Каналы Тира на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/KaraZar.webp" data-key="KaraZar" data-place="../#place=KaraZar" data-size="2880 × 1620">
+<img src="../thumbs/KaraZar.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Кара-Зар">
+<span><em>14</em>Кара-Зар</span></a>
+<a href="../#place=KaraZar" class="pin" aria-label="Кара-Зар на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Azhar.webp" data-key="Azhar" data-place="../#place=Azhar" data-size="2880 × 1620">
+<img src="../thumbs/Azhar.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Азхар">
+<span><em>15</em>Азхар</span></a>
+<a href="../#place=Azhar" class="pin" aria-label="Азхар на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Post.webp" data-key="Post" data-place="../#place=AshRuins" data-size="2880 × 1620">
+<img src="../thumbs/Post.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Руины храма Наджи">
+<span><em>16</em>Руины храма Наджи</span></a>
+<a href="../#place=AshRuins" class="pin" aria-label="Руины храма Наджи на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Дороги и перевалы</h2><div class="grid n3">
+<article>
+<a class="shot" href="../images/South.webp" data-key="South" data-place="../#place=Manorpas" data-size="2880 × 1620">
+<img src="../thumbs/South.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Манорпас">
+<span><em>17</em>Манорпас</span></a>
+<a href="../#place=Manorpas" class="pin" aria-label="Манорпас на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Camp.webp" data-key="Camp" data-place="../#place=Camp" data-size="2880 × 1620">
+<img src="../thumbs/Camp.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Лагерь на Меловке">
+<span><em>18</em>Лагерь на Меловке</span></a>
+<a href="../#place=Camp" class="pin" aria-label="Лагерь на Меловке на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/North.webp" data-key="North" data-place="../#place=NorthPass" data-size="2880 × 1620">
+<img src="../thumbs/North.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Северный проход">
+<span><em>19</em>Северный проход</span></a>
+<a href="../#place=NorthPass" class="pin" aria-label="Северный проход на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Центр мира</h2><div class="grid n2">
+<article>
+<a class="shot" href="../images/Center.webp" data-key="Center" data-place="../#place=Tomb" data-size="2880 × 1620">
+<img src="../thumbs/Center.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Два кольца">
+<span><em>20</em>Два кольца</span></a>
+<a href="../#place=Tomb" class="pin" aria-label="Два кольца на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Tomb.webp" data-key="Tomb" data-place="../#place=Tomb" data-size="2880 × 1620">
+<img src="../thumbs/Tomb.webp" width="2880" height="1620" loading="lazy" decoding="async" alt="Гробница Героев">
+<span><em>21</em>Гробница Героев</span></a>
+<a href="../#place=Tomb" class="pin" aria-label="Гробница Героев на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section id="lore">
+<div class="kicker">Книга мира &nbsp; / &nbsp; 31 вопрос</div>
+<h2>Как устроен Элионар</h2>
+<p>В последнем разделе раскрываются тайны богов и Гробницы. <a href="../#book">Перейти к книге ↗</a></p>
+<h3>Земля и расстояния</h3>
+<details><summary><em>01</em><span>Вся суша планеты выглядела как один остров вокруг игровой зоны.</span></summary><p>На Элионаре четыре материка. Земли двух держав занимают только юго-запад Мерета. За перевалом люди уходят в Озёрный край. Из Мея можно дойти до берегов Тарена.</p><small>«Материки и дальние моря», глобус</small></details>
+<details><summary><em>02</em><span>Валарис и Каирос назывались разными материками, хотя соединены с севера, с юга и через Центр.</span></summary><p>«Два материка» осталось в речи островитян и в старых договорах. Физически это противоположные берега одной впадины.</p><small>«Где мы находимся»</small></details>
+<details><summary><em>03</em><span>«Центр мира» как будто имел одинаковое значение для всей планеты.</span></summary><p>Это начало отсчёта храмовых дорог. В Велле расстояния считают от маяка. На Ору датируют век гибели храма по истории собственного моста.</p><small>«Где мы находимся», «Как сравнивают даты»</small></details>
+<details><summary><em>04</em><span>Дальние страны могли бы существовать только как поставщики ресурсов для двух держав.</span></summary><p>У Вежина свой спор за сплав, у Таля за землю на обнажившемся дне. Намбо меняет фарватер и место суда. На Ору речные союзы потеряли и приобрели доходы после смещения русла. Между Олной и Саором, Олной и Тареном ходят собственные суда.</p><small>Первая глава, «Пути»</small></details>
+<details><summary><em>05</em><span>В замкнутом море скальные перемычки перегораживают воду.</span></summary><p>Впадина делится на два плёса. Северный пополняется Тиром. Южный мелководнее, солонее и меняет очертания летом. Между пристанями двух плёсов груз перевозят в обход кордона по суше.</p><small>«География»</small></details>
+<details><summary><em>06</em><span>В одном краю хватает дождя для хлеба, рядом целая империя живёт на сухой земле.</span></summary><p>Влага с запада выпадает на лесистых высотах. Воды Эрны уходят на юг во Внешний океан. На Востоке снег Белого хребта питает Тир. Выше Кара-Зара часть стока отбирают каналы.</p><small>«Ветер и вода», «Водный год Каироса»</small></details>
+<details><summary><em>07</em><span>Как могли умереть от жажды люди, из чьей деревни видна долина Тира?</span></summary><p>Между колодцем и рекой обрыв. По верхнему обходу можно было выбраться налегке. Для подвоза воды и вывоза семей пришлось восстанавливать нижнюю тропу.</p><small>«Тир и Кара-Зар»</small></details>
+<details><summary><em>08</em><span>Северный проход шестьдесят лет пустовал без внятной причины.</span></summary><p>Во время лихорадки бросили зимовья. Потом обрушилась полка между караульнями. Одиночный переход по гребню возможен, провоз обоза потребует перестройки дороги с двух сторон.</p><small>«Северный проход»</small></details>
+<details><summary><em>09</em><span>Непонятно, почему у морских держав вся торговля обязана идти через один город.</span></summary><p>Через Манорпас идёт единственный открытый тракт. Большие партии зерна выгоднее везти морем вдоль побережья. Для высадки обоза противнику понадобятся доступ к причалам, пресная вода и время на разгрузку.</p><small>«Южный проход», таблицы переходов</small></details>
+<details><summary><em>10</em><span>Большое войско могло бы повторить путь редких посетителей Центра.</span></summary><p>От каждого кордона до края внешнего кольца около двухсот километров по голой скале. Дозор оставляет воду на обратную дорогу. Дальше меняются даже места сухих привалов. Для мемориала использовали местный камень.</p><small>«Центр мира», «Гробница до и после похода»</small></details>
+<details><summary><em>11</em><span>На Королевском тракте встречаются летний лагерь, мосты, водопад и мельница.</span></summary><p>На уступе сходятся пастбища и дорога. Меловка падает в сторону океана. Грузы идут по каменному мосту, пешеходы могут свернуть к деревянному. Из-за летнего маловодья мельницу вращает ветер.</p><small>«Королевский тракт», Полевой лагерь</small></details>
+<h3>Государства и быт</h3>
+<details><summary><em>12</em><span>Для целой страны требуются невозможные объёмы привозной воды.</span></summary><p>Основной расход дают снег, каналы и источники. Бочки нужны на отдельных станциях и в портах. Закупая западное зерно, Каирос экономит воду на поливе.</p><small>«Что везут»</small></details>
+<details><summary><em>13</em><span>После открытия дальних материков голодный год мог потерять смысл.</span></summary><p>Западные поставщики удержали хлеб до погрузки. На Олне урожай уже выкупили, на Саоре нужно дождаться перемены ветра. Даже прибывшее в Азхар зерно надо ещё почти месяц везти вглубь страны.</p><small>«Голодный год», рейсы из Веллы и Намбо</small></details>
+<details><summary><em>14</em><span>Вековое противостояние плохо сочеталось с постоянной торговлей.</span></summary><p>Мелкие налёты используют сухую отмель. Обоз зависит от насыпи. Суда меняют владельца в пути, а посредники со Ступеней принимают груз под своим именем.</p><small>«Как воюют и продолжают торговать»</small></details>
+<details><summary><em>15</em><span>Водный кризис на Западе делает бедный водой Восток странной целью.</span></summary><p>Изолированные цистерны и запасы Каироса уцелели там, где погибли целые участки общей поймы Эрны. Восточным городам, в свою очередь, нужен следующий западный урожай.</p><small>«Мир сохнет»</small></details>
+<details><summary><em>16</em><span>Одинаково ли опасны для двора тайный брак и его огласка при жизни наследника?</span></summary><p>Законность брака, лишение места в порядке наследования и присяга гарнизонов требуют разных доказательств и действий. Лишение требует двух печатей при жизни.</p><small>«Корона, города и право»</small></details>
+<details><summary><em>17</em><span>Выглядело так, будто вся столица одинаково страдает от чумы или полностью избавлена от неё.</span></summary><p>Несколько закрытых дворов в обычный год остаются в основном в нижних кварталах. При общей торговле мукой верхний город тоже уязвим.</p><small>«Заражение и сосуды», раздел «Два берега»</small></details>
+<details><summary><em>18</em><span>Пепельный Храм и Орден упоминались как взаимозаменяемые названия.</span></summary><p>Храм объединяет святилища, погребальные книги и дворы. Пепельный Орден управляет ими. После экспедиции он получил право представлять империю на переговорах.</p><small>«Империя и Орден»</small></details>
+<h3>Древняя история, магия и заражение</h3>
+<details><summary><em>19</em><span>Голод, обрушение колодца, лихорадка и экспедиция смешивались в одну катастрофу.</span></summary><p>Голод произошёл за 78 лет до начала игры. Колодец рухнул в год чёрной лихорадки, за 72 года. Причиной гибели деревни была жажда. Поход состоялся ещё через 12 лет.</p><small>«Хронология», «Великая лихорадка»</small></details>
+<details><summary><em>20</em><span>Один и тот же чёрный алтарь оказывался и в руинах, и под столицей.</span></summary><p>Сохранились два святилища одной школы. Прах Наджи уцелел только под опрокинутой плитой в руинах.</p><small>«Два чёрных алтаря»</small></details>
+<details><summary><em>21</em><span>Гробница существовала до похода, хотя её построили в память о походе.</span></summary><p>Нижняя усыпальница с двумя спусками старше экспедиции на века. Белый восьмигранный мемориал стоит поверх неё. Десять именных камней соответствуют официальному списку, два пустых надгробия посвящены объявленным погибшими.</p><small>«Гробница до и после похода»</small></details>
+<details><summary><em>22</em><span>Богов принимали за создателей жизни, хотя у них было человеческое происхождение.</span></summary><p>Люди и обычная магия старше Уробороса. Две воли возникли из многократного накопления отнятых жизней и смертей. Воспроизвести создание новых богов по записям о переносе невозможно.</p><small>«Происхождение», «Знания о ритуале»</small></details>
+<details><summary><em>23</em><span>Кто из шестерых уцелевших жрецов остался на тронах и как остальные прошли через мёртвый пояс?</span></summary><p>Хранительница имён и Печатник вызвались занять троны. Четверо ушедших утратили доступ к запасу, состарились и умерли. Краткого остатка силы хватило на выход из колец.</p><small>«Двое на тронах», «Почему остались кольца»</small></details>
+<details><summary><em>24</em><span>Одна пара удерживала богов веками, другой хватает примерно шестидесяти лет.</span></summary><p>Древние добровольцы уже имели связь и закрыли выход силы. Через новых людей непрерывно идёт подпитка всех привязанных. Запас можно восполнить, изношенную границу личности этим не восстановить.</p><small>«Деградация сосудов»</small></details>
+<details><summary><em>25</em><span>Связь доставалась даже тем, кто не участвовал в обряде по своей воле.</span></summary><p>В момент переноса она охватывает живых людей и животных внутри алтарной кладки до двух наружных порогов. Поздние посетители её не получают.</p><small>«Бессмертие»</small></details>
+<details><summary><em>26</em><span>Как разрушить привязку к одному трону, если тело восстанавливается и его даже можно снять с сиденья?</span></summary><p>Знак дублируется в крови и в камне. Когда печать изнашивается, в ней остаются линии без пары. У каждого трона свой знак.</p><small>«Разрыв цикла»</small></details>
+<details><summary><em>27</em><span>Почему солдаты с цветением опасны даже после утраты подпитки?</span></summary><p>Жезл снимает местный запрет на рост. Семя расходует накопленную силу и жизнь самого носителя. Новые поколения быстро слабеют.</p><small>«Цветение», «Мир сохнет»</small></details>
+<details><summary><em>28</em><span>Обычная магия могла бы снять голод и исцелить любую болезнь.</span></summary><p>Катализатор проводит ограниченный запас. Проросшее семя использует тот же поток, что и лекарь. За поднятую воду и ускоренный рост платят соседние участки.</p><small>«Магия Элионара»</small></details>
+<details><summary><em>29</em><span>При мировой связи с богами непонятно, зачем очагам дороги и корабли.</span></summary><p>Сила проходит по связи. Само семя перемещается вместе с веществом. У старого внешнего кольца веками скапливались пустые оболочки. Дальние гавани получили очаги позже, в разное время.</p><small>«Цикл Уробороса», «За морем»</small></details>
+<details><summary><em>30</em><span>За столетия лес или скот могли бы навсегда заменить человеческие жертвы.</span></summary><p>Рост очага и пополнение запаса для людей подчиняются разным правилам. Повторное использование прежнего запаса убыточно. Смерть человека вдали от действующей связи ничего тронам не даёт.</p><small>«Подпитка сущностей»</small></details>
+<details><summary><em>31</em><span>Почему при разрыве цикла не исчезают одновременно все реки и урожаи?</span></summary><p>Смерть сохраняет доступ по укоренившимся семенам. Больше всего теряют связанные между собой поймы. Ледники и чистые верховья продолжают питать реки. Обрыв торговли затрагивает и здоровые земли.</p><small>«Мир сохнет»</small></details>
+</section>
+<footer><a href="../">← Вернуться к глобусу</a><a href="#orbit">Наверх ↑</a></footer>
+</main>
+<dialog aria-label="Просмотр рендера">
+<div class="full">
+<div class="tools"><a id="visit">На карте ↗</a><a id="orig" target="_blank" rel="noopener">Оригинал</a><button id="exit" aria-label="Закрыть">×</button></div>
+<div id="screen"><img id="still" alt=""></div>
+<div class="paging"><button id="prev" aria-label="Предыдущий вид">←</button><div><div id="count"></div><div id="name" aria-live="polite"></div></div><button id="next" aria-label="Следующий вид">→</button></div>
+</div>
+</dialog>
+<script>const $ = id => document.getElementById(id);
+const doc = document.querySelector('dialog');
+const shots = Array.from(document.querySelectorAll('.shot'));
+let index = 0;
+let start;
+function show(i) {
+  index = (i + shots.length) % shots.length;
+  const el = shots[index];
+  const preview = el.querySelector('img');
+  $('name').textContent = preview.alt;
+  $('still').alt = preview.alt;
+  $('still').src = preview.src;
+  const hi = new Image();
+  hi.onload = () => { if(shots[index] === el) $('still').src = hi.src; };
+  hi.src = el.href;
+  $('orig').textContent = el.dataset.size + ' ↗';
+  $('orig').href = el.href;
+  $('visit').href = el.dataset.place;
+  $('count').textContent = [index+1,shots.length].map(n=>('0'+n).slice(-2)).join(' / ');
+  if(!doc.open){
+    document.querySelector('video').pause();
+    doc.showModal();
+  }
+}
+if (doc.showModal) shots.forEach((el,i) => el.onclick = e => {
+  if(e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  e.preventDefault();
+  show(i);
+});
+$('exit').onclick = () => doc.close();
+$('prev').onclick = () => show(index-1);
+$('next').onclick = () => show(index+1);
+doc.onkeydown = e => {
+  if(e.key === 'ArrowRight') show(index+1);
+  if(e.key === 'ArrowLeft') show(index-1);
+};
+$('screen').addEventListener('touchstart',e=> {start=e.touches.length===1?e.touches[0]:null;}, {passive:true});
+$('screen').addEventListener('touchend',e=>{
+  if (!start || visualViewport?.scale > 1.01) return;
+  const x = e.changedTouches[0].clientX-start.clientX;
+  const y = e.changedTouches[0].clientY-start.clientY;
+  if(Math.abs(x) > 50 && Math.abs(x)>Math.abs(y)*1.4) show(index+(x<0?1:-1));
+  start=null;
+}, {passive:true});
+</script>
+</body>
+</html>
