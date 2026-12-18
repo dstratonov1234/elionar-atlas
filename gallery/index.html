@@ -118,23 +118,47 @@ video {
 #sea video {
   aspect-ratio: 16 / 9;
 }
-.chapters {
+.scene-bar,
+#sceneToggle {
+  display: none;
+}
+.scene-bar.ready {
   display: flex;
-  flex-wrap: wrap;
-  gap: 7px 20px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  margin-bottom: 10px;
+}
+#sceneLink {
+  min-height: 44px;
+  font-size: 15px;
+  line-height: 44px;
+  text-align: right;
+}
+.chapters {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0 18px;
   margin-bottom: 42px;
 }
 .chapters button {
-  flex: none;
-  min-height: 44px;
+  text-align: left;
+  display: flex;
+  align-items: baseline;
+  min-height: 46px;
   border-radius: 0;
-  scroll-snap-align: start;
   background: none;
   border: none;
   cursor: pointer;
   font: 500 14px system-ui;
   padding: 8px 0;
   color: var(--faint);
+}
+@media (min-width: 1360px) {
+  .chapters {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    column-gap: 12px;
+  }
 }
 .chapters button:hover,
 .chapters [aria-current='true'] {
@@ -377,6 +401,9 @@ dialog button {
   margin: 6px 0;
 }
 @media (max-width: 980px) {
+  .chapters {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
   .n5 {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
@@ -396,13 +423,78 @@ dialog button {
     gap: 21px;
   }
   .chapters {
-    overflow-x: auto;
-    scroll-snap-type: x proximity;
-    scrollbar-color: #516e7d transparent;
-    flex-wrap: nowrap;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 16px;
+    margin: 0 auto 23px;
+    max-width: 520px;
+  }
+  .chapters button {
+    border-bottom: 1px solid var(--line);
+  }
+  .scene-bar.ready {
+    align-items: stretch;
+    gap: 10px;
+    border: none;
+    margin: 0 auto 30px;
+    max-width: 520px;
+  }
+  .scene-bar.open {
+    margin-bottom: 10px;
+  }
+  .scene-bar.ready:not(.open) + .chapters {
+    display: none;
+  }
+  .scene-bar > * {
+    display: flex;
+    -webkit-tap-highlight-color: transparent;
+    align-items: center;
+    gap: 10px;
+    min-height: 46px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    border: 1px solid var(--line);
+    background: #0d2331;
+    font: 500 14px/1.35 system-ui;
+    text-align: left;
+  }
+  .scene-bar > .kicker,
+  #scenePlace {
+    display: none;
+  }
+  #sceneToggle {
+    display: flex;
+    color: var(--paper);
+    flex: 1;
+    cursor: pointer;
+  }
+  #sceneName {
+    flex: 1;
+  }
+  #sceneTime,
+  #sceneIndex {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
     white-space: nowrap;
-    margin-bottom: 23px;
-    padding-bottom: 9px;
+  }
+  #sceneIndex {
+    color: var(--faint);
+  }
+  .scene-bar svg {
+    flex-shrink: 0;
+    color: var(--gold);
+  }
+  .scene-bar.open svg {
+    transform: rotate(180deg);
+  }
+  #sceneLink {
+    min-width: 62px;
+    line-height: 1.35;
+    justify-content: center;
+    border-color: #756344;
+    background: transparent;
+  }
+  .scene-bar > :active {
+    background: #183644;
   }
   .cover {
     display: flex;
@@ -477,7 +569,18 @@ dialog button {
     margin-top: 50px;
   }
 }
+@media (max-width: 389px) {
+  #sceneToggle {
+    min-height: 58px;
+  }
+}
 @media (max-width: 365px) {
+  #sceneIndex {
+    display: none;
+  }
+  .chapters button {
+    font-size: 13px;
+  }
   header > div {
     font-size: 13px;
   }
@@ -507,7 +610,7 @@ dialog button {
 </div></header>
 <main>
 <section class="cover" id="sea">
-<div class="film"><video id="tour" muted playsinline controls loop preload="none" poster="../images/Melovka.webp" aria-label="Внутреннее море в движении" src="../sea.mp4"></video></div>
+<div class="film"><video id="tour" muted playsinline controls loop preload="none" poster="../sea.webp" aria-label="Внутреннее море в движении" src="../sea.mp4"></video></div>
 <div class="lead">
 <div class="kicker">Second Wind &nbsp; / &nbsp; Элионар</div>
 <h1>Внутреннее море</h1>
@@ -515,18 +618,26 @@ dialog button {
 <a class="cta" href="../sea.mp4">Открыть видео <b>↗</b></a><small>48 с · без звука</small>
 </div>
 </section>
-<div class="chapters" role="group" aria-label="Перейти к эпизоду"><button data-stop="0"><b>0:00</b>Меловка</button>
-<button data-stop="4"><b>0:04</b>У костра</button>
-<button data-stop="8"><b>0:08</b>Красильный двор</button>
-<button data-stop="12"><b>0:12</b>Погрузка зерна</button>
-<button data-stop="16"><b>0:16</b>Торговое судно</button>
-<button data-stop="20"><b>0:20</b>Бриннхольм</button>
-<button data-stop="24"><b>0:24</b>Восточная караульня</button>
-<button data-stop="28"><b>0:28</b>Варка соли</button>
-<button data-stop="32"><b>0:32</b>Водяное колесо</button>
-<button data-stop="36"><b>0:36</b>Кара-Зар</button>
-<button data-stop="40"><b>0:40</b>Гробница Героев</button>
-<button data-stop="44"><b>0:44</b>Внутреннее море</button></div>
+<div class="scene-bar">
+<span class="kicker">Сцены пролёта</span>
+<button id="sceneToggle" aria-controls="scenes" aria-expanded="false" title="Сцены пролёта">
+<b id="sceneTime"></b><span id="sceneName"></span><span id="sceneIndex"></span>
+<svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="m3 6 5 5 5-5"/></svg>
+</button>
+<a id="sceneLink" href="../#region"><span id="scenePlace"></span>3D&nbsp;↗</a>
+</div>
+<div class="chapters" id="scenes" role="group" aria-label="Перейти к эпизоду"><button data-stop="0" data-view="Melovka"><b>0:00</b><span>Меловка</span></button>
+<button data-stop="4" data-view="Hearth"><b>0:04</b><span>У костра</span></button>
+<button data-stop="8" data-view="Dyers"><b>0:08</b><span>Красильный двор</span></button>
+<button data-stop="12" data-view="Crane"><b>0:12</b><span>Погрузка зерна</span></button>
+<button data-stop="16" data-view="Merchant"><b>0:16</b><span>Торговое судно</span></button>
+<button data-stop="20" data-view="Brinnholm"><b>0:20</b><span>Бриннхольм</span></button>
+<button data-stop="24" data-view="PassEast"><b>0:24</b><span>Восточная караульня</span></button>
+<button data-stop="28" data-view="Kettle"><b>0:28</b><span>Варка соли</span></button>
+<button data-stop="32" data-view="Wheel"><b>0:32</b><span>Водяное колесо</span></button>
+<button data-stop="36" data-view="KaraZar"><b>0:36</b><span>Кара-Зар</span></button>
+<button data-stop="40" data-view="Tomb"><b>0:40</b><span>Гробница Героев</span></button>
+<button data-stop="44" data-view="Elionar"><b>0:44</b><span>Внутреннее море</span></button></div>
 <div id="views" class="kicker">Виды Элионара &nbsp; / &nbsp; 81</div>
 <section class="set"><h2>Общие виды</h2><div class="grid n3">
 <article>
@@ -1019,22 +1130,61 @@ const doc = document.querySelector('dialog');
 const shots = Array.from(document.querySelectorAll('.shot'));
 const videos = Array.from(document.querySelectorAll('video'));
 const stops = Array.from(document.querySelectorAll('[data-stop]'));
+const latestFirst = [...stops].reverse();
+const tour = $('tour');
+const toggle = $('sceneToggle');
+const sceneBar = document.querySelector('.scene-bar');
+let current;
+
+function expand(open) {
+  toggle.setAttribute('aria-expanded', String(open));
+  sceneBar.classList.toggle('open', open);
+}
+
+function showChapter() {
+  const next = latestFirst.find((b) => Number(b.dataset.stop) <= tour.currentTime) ?? stops[0];
+  if (next === current) return;
+  current?.removeAttribute('aria-current');
+  current = next;
+  current.setAttribute('aria-current', 'true');
+  const name = current.querySelector('span').textContent;
+  const time = current.querySelector('b').textContent;
+  $('sceneName').textContent = name;
+  $('sceneTime').textContent = time;
+  $('sceneIndex').textContent = stops.indexOf(current) + 1 + ' / ' + stops.length;
+  toggle.setAttribute('aria-label', 'Сцены пролёта. ' + time + ' ' + name);
+  const link = $('sceneLink');
+  $('scenePlace').textContent = name + ' в ';
+  link.setAttribute('aria-label', 'Открыть в 3D. ' + name);
+  link.href = '../#view=' + current.dataset.view;
+}
+
+toggle.onclick = () => expand(toggle.getAttribute('aria-expanded') !== 'true');
+function closeOnEscape(event) {
+  if (event.key === 'Escape' && sceneBar.classList.contains('open')) {
+    expand(false);
+    toggle.focus();
+  }
+}
+sceneBar.onkeydown = closeOnEscape;
+$('scenes').onkeydown = closeOnEscape;
+$('sceneLink').onclick = showChapter;
 for (const clip of videos)
   clip.onplay = () => videos.filter((v) => v !== clip).forEach((v) => v.pause());
 for (const button of stops)
   button.onclick = () => {
-    const clip = $('tour');
-    clip.currentTime = Number(button.dataset.stop);
-    clip.play().catch(() => {});
-    if (clip.getBoundingClientRect().top < 55) clip.scrollIntoView({ block: 'center' });
+    tour.currentTime = Number(button.dataset.stop);
+    tour.play().catch(() => {});
+    if (toggle.offsetWidth) {
+      expand(false);
+      toggle.focus({ preventScroll: true });
+    }
+    if (tour.getBoundingClientRect().top < 64) tour.scrollIntoView({ block: 'center' });
   };
-$('tour').ontimeupdate = () => {
-  for (const button of stops) {
-    const dt = $('tour').currentTime - Number(button.dataset.stop);
-    if (dt >= 0 && dt < 4) button.setAttribute('aria-current', 'true');
-    else button.removeAttribute('aria-current');
-  }
-};
+tour.ontimeupdate = showChapter;
+tour.onseeked = showChapter;
+showChapter();
+sceneBar.classList.add('ready');
 let index = 0;
 let start;
 function show(i) {
