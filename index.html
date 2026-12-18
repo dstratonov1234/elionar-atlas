@@ -1397,7 +1397,8 @@ body.reading #atlas {
     top: 43px;
   }
 }
-#album {
+#album,
+#tour {
   color: #f6e2b1;
   display: inline-flex;
   align-items: center;
@@ -1413,7 +1414,11 @@ body.reading #atlas {
   text-decoration: none;
 }
 #album:focus-visible,
-#album:hover {
+#album:hover,
+#tour:hover,
+#tour:focus-visible,
+#views button:hover,
+#views button:focus-visible {
   background: #203642;
   color: white;
 }
@@ -1443,7 +1448,8 @@ body.reading #atlas {
   #guide {
     display: none;
   }
-  #album {
+  #album,
+  #tour {
     padding: 0 11px;
     font-size: 13px;
     height: 36px;
@@ -1466,7 +1472,12 @@ body.reading #atlas {
 #atlas #bottom:has(~ #tips:not([hidden])) #guide {
   display: none;
 }
-#atlas.sailing #album {
+#atlas.sailing #album,
+#atlas.sailing #tour,
+.book-only #tour,
+.book-only #views,
+#atlas[data-picture] #tour,
+#atlas[data-picture] #guide {
   display: none;
 }
 @container (min-width:906px) and (max-width: 1320px) {
@@ -1476,6 +1487,70 @@ body.reading #atlas {
 }
 #loading span {
   text-shadow: 0 1px 6px #000;
+}
+#views {
+  display: flex;
+  align-items: center;
+  background: #0a1c2aed;
+  border: 1px solid #e7c88761;
+  pointer-events: auto;
+  border-radius: 10px;
+}
+#views button {
+  height: 40px;
+  min-width: 38px;
+  color: var(--gold);
+  font-size: 24px;
+}
+#views #viewFocus {
+  padding: 0 8px;
+  min-width: 132px;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+}
+#views #viewExit {
+  border-left: 1px solid var(--edge);
+  border-radius: 0 10px 10px 0;
+  color: var(--mist);
+}
+@container (max-width: 530px) {
+  #bottom {
+    gap: 7px;
+  }
+  #atlas[data-picture] #album,
+  #atlas[data-picture] #help {
+    display: none;
+  }
+  #views #viewFocus {
+    font-size: 13px;
+    min-width: 102px;
+    max-width: calc(100cqw - 189px);
+  }
+  #views button {
+    min-width: 34px;
+  }
+}
+@container (max-width: 377px) {
+  #tour,
+  #album {
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  #tour svg,
+  #album svg {
+    display: none;
+  }
+}
+@container (max-height: 510px) {
+  #bottom:has(~ #tips:not([hidden])) #tour {
+    display: none;
+  }
+}
+@container (min-width: 1321px) and (max-width: 1510px) {
+  #guide {
+    display: none;
+  }
 }
 </style>
 </head>
@@ -1559,6 +1634,13 @@ body.reading #atlas {
   </article>
   <div id="bottom">
     <button id="help" aria-controls="tips" aria-expanded="false" title="Управление">?</button>
+    <button id="tour" aria-label="Крупные планы Внутреннего моря"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><path d="M2 8h5l2-3h6l2 3h5v12H2Z"/><circle cx="12" cy="14" r="4"/></svg>Крупные планы</button>
+    <div id="views" role="group" aria-label="Крупные планы" hidden>
+      <button id="viewPrev" aria-label="Предыдущий ракурс">‹</button>
+      <button id="viewFocus" title="Вернуться к ракурсу" aria-live="polite"></button>
+      <button id="viewNext" aria-label="Следующий ракурс">›</button>
+      <button id="viewExit" aria-label="Закрыть крупные планы">×</button>
+    </div>
     <a id="album" href="gallery/" aria-label="Галерея и облёт планеты"><svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" fill="none" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="M2 16l5-5 5 5 3-3 7 6"/><circle cx="16" cy="9" r="1.6"/></svg>Галерея</a>
     <span id="guide"></span>
   </div>
@@ -1769,7 +1851,7 @@ function setup() {
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   gl.clearColor(0, 0, 0, 0);
-  shadowSize = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), matchMedia('(pointer:coarse)').matches ? 2048 : 4096);
+  shadowSize = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), matchMedia('(pointer:coarse)').matches ? 2048 : 3072);
   shadow = gl.createTexture();
   gl.bindTexture(gl.TEXTURE_2D, shadow);
   gl.texStorage2D(gl.TEXTURE_2D, 1, gl.DEPTH_COMPONENT24, shadowSize, shadowSize);
@@ -1791,6 +1873,7 @@ function setup() {
 
 async function geometry(model, element) {
   const payload = await hostedMesh(element);
+  if (model === relief) return loadRegion(model,payload);
   const chunk = new ArrayBuffer(model.triangles * 3 * 10);
   const rgb = new Uint8Array(chunk),
     pos = new Int16Array(chunk);
@@ -1907,6 +1990,7 @@ function draw() {
   const { eye, up, right } = basis;
   const focus = [x, y, z];
   const w = h * aspect;
+  if(mode) relief.present(basis,focus,w,h); else {
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(main.obj);
@@ -1920,15 +2004,6 @@ function draw() {
   gl.uniform1f(u.texel, 1 / shadowSize);
   gl.uniform1i(u.shadow, 0);
   gl.uniform1i(u.spherical, mode === 0 ? 1 : 0);
-  if (mode) {
-    gl.uniform3fv(u.source, sun);
-    for (const g of data.groups) {
-      const v = difference(g.center, focus);
-      if (Math.abs(dot(v, right)) > w / 2 + g.radius || Math.abs(dot(v, up)) > h / 2 + g.radius)
-        continue;
-      gl.drawArrays(gl.TRIANGLES, g.first, g.count);
-    }
-  } else {
     gl.uniform3fv(u.source, norm(eye.map((a, i) => a - 0.78 * right[i] + 0.73 * up[i])));
     gl.drawArrays(gl.TRIANGLES, 0, data.cloud ?? data.triangles * 3);
     if (data.cloud && !lane) {
@@ -1958,6 +2033,7 @@ function resize() {
   canvas.width = Math.round(width * dpr);
   canvas.height = Math.round(height * dpr);
   if (lane) frameVoyage(0);
+  else if (picture) framePicture();
   else if (home) view = normalView();
   else if (current) {
     goTo(current, mode, 0);
@@ -1973,7 +2049,7 @@ function bounds(v) {
     v[2] = clamp(v[2], -edgeX, edgeX);
     v[3] = clamp(v[3], -68, 71);
   }
-  v[5] = clamp(v[5], mode ? 6.8 : lane ? 13 : 69, h * 1.15);
+  v[5] = clamp(v[5], mode ? 1.45 : lane ? 13 : 69, mode ? Math.max(h * 1.15, 222 / aspect) : h * 1.15);
   return v;
 }
 function jump(target, duration = 565) {
@@ -2133,6 +2209,7 @@ function panel(which) {
   }
 }
 function clear() {
+  leavePicture();
   if (lane) stopVoyage();
   current = '';
   panel();
@@ -2170,6 +2247,7 @@ function change(m) {
   repaint();
 }
 function choose(id, m, card = true) {
+  leavePicture();
   if (!gl || !view) return;
   if (lane) stopVoyage();
   if (m !== mode) change(m);
@@ -2335,8 +2413,412 @@ function unavailable(message) {
   document.body.classList.add('book-only');
   $('loading').lastElementChild.textContent = message;
 }
-// Hosted edition: unmodified gzip meshes, small initial document and direct links.
-const sources = {"world-data": ["world-27e67383cb3f58.bin", 10945361], "map-data": ["map-f3a446f54327f0.bin", 11521666]};
+const regionalArt = {"vertex":"layout(location=0) in vec3 position;\nlayout(location=1) in vec3 pigment;\nlayout(location=2) in float material;\nlayout(location=3) in vec3 direction;\nlayout(location=4) in float shelter;\nlayout(location=5) in vec2 profile;\nlayout(location=6) in vec4 placement;\nlayout(location=7) in vec3 size;\nlayout(location=8) in vec3 tint;\n\nuniform mat4 viewProjection;\nuniform mat4 sunlight;\nout vec3 world;\nout vec3 lookup;\nout vec3 ink;\nout vec3 smoothNormal;\nout vec3 detail;\nflat out int finish;\n\nvoid main(){\n    world = position;\n    ink = pigment;\n    finish = int(material + .5);\n    smoothNormal = direction;\n    detail = vec3(profile / vec2(1024., 128.), shelter);\n    if(size.x > .0){\n        float c = cos(placement.w), s = sin(placement.w);\n        mat2 turn = mat2(c,s,-s,c);\n        world *= size;\n        world.xy = turn * world.xy;\n        world += placement.xyz;\n        ink *= tint * (255. / 128.);\n        smoothNormal /= size;\n        smoothNormal.xy = turn * smoothNormal.xy;\n        smoothNormal /= max(.00001, length(smoothNormal));\n        if(finish == 9 || finish == 21)\n            detail.z *= .63 + .37 * smoothstep(.12, .88, position.z);\n        if(finish == 16 || finish == 23)\n            detail.z *= .41 + .59 * smoothstep(-.11, .78, position.z);\n    }\n    lookup = (sunlight * vec4(world,1.)).xyz * .5 + .5;\n    gl_Position = viewProjection * vec4(world,1.);\n}\n","pixel":"in vec3 world;\nin vec3 lookup;\nin vec3 ink;\nin vec3 smoothNormal;\nin vec3 detail;\nflat in int finish;\nuniform vec3 eye;\nuniform vec3 sun;\nuniform sampler2DShadow shade;\nuniform sampler2DArray _SurfaceColors;\nuniform sampler2DArray _SurfaceRelief;\nuniform float footprint;\nuniform float span;\nlayout(location=0) out vec4 pixel;\n\nfloat sat(float v){\n    return clamp(v,0.,1.);\n}\n\nfloat hash21(vec2 p){\n    vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));\n    a+=dot(a,a.yzx+33.33);\n    return fract((a.x+a.y)*a.z);\n}\n\nfloat grain(vec2 p){\n    vec2 cell=floor(p),f=fract(p);\n    f=f*f*(3.-2.*f);\n    return mix(mix(hash21(cell),hash21(cell+vec2(1,0)),f.x),\n               mix(hash21(cell+vec2(0,1)),hash21(cell+vec2(1,1)),f.x),f.y);\n}\n\nfloat visibility(float light){\n    if(any(lessThan(lookup.xy,vec2(.001))) || any(greaterThan(lookup.xy,vec2(.999))))\n        return 1.;\n    float bias=footprint*(.417+1.227*(1.-light))/768.+.00000032;\n    vec3 p=lookup-vec3(0,0,bias);\n    vec2 stepSize=1.36/vec2(textureSize(shade,0));\n    float v=texture(shade,p)*.2;\n    for(int i=0;i<8;++i){\n        float turn=float(i)*2.39996;\n        vec2 shift=vec2(cos(turn),sin(turn))*sqrt(float(i+1)*.125);\n        v+=texture(shade,p+vec3(stepSize*shift,0))*.1;\n    }\n    return v;\n}\n\nvec3 meanColor(int id){\n    if(id==0) return vec3(.121,.22,.026);\n    if(id==1) return vec3(.311,.262,.148);\n    if(id==2) return vec3(.513,.486,.45);\n    if(id==3) return vec3(.328,.218,.163);\n    if(id==4) return vec3(.275,.203,.095);\n    if(id==5) return vec3(.195,.182,.135);\n    if(id==6) return vec3(.29,.23,.114);\n    if(id==7) return vec3(.071,.076,.072);\n    if(id==8) return vec3(.87,.87,.87);\n    return vec3(.34,.318,.117);\n}\n\nvec3 finishSurface(vec3 c, inout vec3 n, int id, float size, float amount){\n    vec3 u=vec3(1,0,0), v=vec3(0,1,0);\n    if(abs(n.z)<max(abs(n.x),abs(n.y)) || (id==7 && abs(n.z)<.93)){\n        u=abs(n.x)>abs(n.y)?vec3(0,1,0):vec3(1,0,0);\n        v=vec3(0,0,1);\n    }\n    if(id==7 && length(n.xy)>.092){\n        u=normalize(vec3(n.y,-n.x,0));\n        v=normalize(cross(u,n));\n    }\n    vec2 uv=vec2(dot(world,u),dot(world,v))/size;\n    vec3 at=vec3(uv,float(id));\n    vec3 a=texture(_SurfaceColors,at).rgb;\n    vec4 b=texture(_SurfaceRelief,at);\n    vec3 avg=meanColor(id);\n    vec3 lum=vec3(.24,.66,.10);\n    vec3 ratio=mix(a/avg,vec3(dot(a,lum)/dot(avg,lum)),.727);\n    vec2 slope=(b.rg*2.-1.)*amount;\n    if(id==7){\n        vec2 tiles=uv*vec2(5.1,5.5);\n        tiles.x+=.5*mod(floor(tiles.y),2.);\n        vec2 cell=fract(tiles);\n        float overlap=smoothstep(.036,.116,cell.y)*smoothstep(.016,.14,cell.x);\n        float read=1.-smoothstep(.14,.97,max(fwidth(tiles.x),fwidth(tiles.y)));\n        c*=mix(1.,.461+.409*overlap+.246*hash21(floor(tiles))+.098*cell.y,read);\n        slope.y+=read*(.149-.38*cell.y);\n    }\n    n=normalize(n+u*slope.x+v*slope.y);\n    return c*mix(vec3(1),clamp(ratio,vec3(.168),vec3(2.371)),min(.978,amount));\n}\n\nfloat leaves(vec2 p){\n    vec2 q=fract(p)-.5,base=floor(p);\n    float a=hash21(base);\n    float s=sin(a*6.283185),c=cos(a*6.283185);\n    vec2 uv=mat2(c,s,-s,c)*q*.928+.5;\n    float cell=floor(a*9.);\n    uv=(uv+vec2(mod(cell,3.),floor(cell/3.)))/3.;\n    vec2 dx=dFdx(p)/3.,dy=dFdy(p)/3.;\n    vec4 leaf=textureGrad(_SurfaceRelief,vec3(uv,10.),dx,dy);\n    float silhouette=leaf.b*(1.-smoothstep(.39,.5,max(abs(q.x),abs(q.y))));\n    return silhouette*(.77+leaf.r*.37+leaf.g*.42+a*.57);\n}\n\nfloat lace(vec2 p){\n    vec2 tile=floor(p);\n    vec2 f=fract(p);\n    float d=.99,e=.99;\n    for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){\n        vec2 k=vec2(i,j);\n        vec2 delta=k+.18+.64*vec2(hash21(tile+k),hash21(tile+k+3.1))-f;\n        float dist=dot(delta,delta);\n        e=min(max(d,dist),e);\n        d=min(d,dist);\n    }\n    return 1.-smoothstep(.014,.083,e-d);\n}\n\nvec3 coast(vec3 c, inout vec3 n, float lit){\n    bool sea=finish==1;\n    vec2 p=world.xy;\n    vec2 turn=sea?p*vec2(1.76,4.97):vec2(detail.x*4.128,detail.y*3.41);\n    float curl=grain(turn*.79);\n    float layer=grain(turn*2.47+curl*1.23);\n    vec2 current=vec2(curl,layer)-.5;\n    vec2 b=texture(_SurfaceRelief,vec3(turn*.268+current*.064,5.)).rg-.5;\n    vec2 ripple=texture(_SurfaceRelief,vec3(p*vec2(2.3,4.957)+b*.068,1.)).rg-.5;\n    n=normalize(n+vec3(current*.298+b*.41+ripple*1.36,0));\n    float spec=pow(sat(dot(n,normalize(sun+eye))),67.);\n    float sky=pow(1.-sat(dot(eye,n)),3.);\n    vec3 color=c*vec3(1.,.916,.924)*(.75+layer*.394+curl*.12);\n    float width=1.-smoothstep(4.,65.,span);\n    float silver=smoothstep(.65,.943,layer+ripple.x*.936);\n    color+=vec3(.27,.56,.75)*(.038+.53*sky)+vec3(.86,.925,1)*spec*.52*lit;\n    color+=vec3(.19,.29,.31)*silver*(.021+(sea?.18:.34)*width);\n    float fringe=sea?max(.0,-detail.x):(.995-abs(detail.x))*.614;\n    float wash=fringe+.102*(curl-.471)+.038*(layer-.5);\n    float rim=1.-smoothstep(.016,sea?.129:.069,wash);\n    float line=1.-smoothstep(.027,.097,abs(wash-.221));\n    float crest=smoothstep(.679,.908,.57*layer+.43*curl)*(1.-.902*smoothstep(25.,122.,span));\n    float white=sat(rim*(.35+.7*layer)+line*crest*.641+crest*(sea?.114:.237));\n    if(width>.02 && (fringe<.27 || !sea)){\n        float bubbles=lace(turn*vec2(2.84,2.116)+current*1.5+2.16*ripple);\n        white+=bubbles*width*sat(1.-fringe*3.1)*.743;\n        if(!sea) white+=bubbles*width*silver*.454;\n    }\n    if(!sea){\n        white+=smoothstep(.364,.931,abs(detail.x))*smoothstep(.414,.815,layer)*.278;\n        color=mix(color,vec3(.046,.136,.173),.321);\n    }\n    return mix(color,vec3(.743,.914,.905),sat(white))*(.53+.47*lit);\n}\n\nvec3 reliefColor(){\n    vec3 flatDir=normalize(cross(dFdx(world),dFdy(world)));\n    vec3 n=dot(smoothNormal,smoothNormal)>.03?normalize(smoothNormal):flatDir;\n    if(dot(n,eye)<0.) n=-n;\n    if(finish==5 || finish==1 || finish==2) n.z=abs(n.z);\n    float facing=sat(dot(sun,n));\n    float lit=visibility(facing);\n    vec3 c=pow(max(.001*vec3(1),ink),vec3(2.2));\n    float ao=detail.z;\n    float nearby=1.-smoothstep(19.,72.,span);\n    float noise=grain(world.xy*.94)+grain(world.xy*4.312)*.5-.75;\n    if(finish==1 || finish==2) return coast(c,n,lit);\n    if(finish==5){\n        float turf=smoothstep(-.071,.083,ink.g-ink.r*.906);\n        float cliff=smoothstep(.239,.468,1.-n.z);\n        float wet=1.-smoothstep(.071,.462,detail.y+.11*noise);\n        vec3 grassN=n, soilN=n, rockN=n;\n        vec3 grass=finishSurface(c,grassN,0,.836,.978);\n        vec3 soil=finishSurface(c,soilN,1,.682,.967);\n        vec3 rock=finishSurface(c,rockN,5,1.476,.936);\n        grass*=vec3(.836,.959,1.465)*(.879+.372*noise);\n        soil*=vec3(.898,.901,.884)*(.96+.23*noise);\n        c=mix(mix(soil,grass,turf),rock*vec3(.72,.776,.834),cliff);\n        c=mix(c,c*vec3(.473,.594,.579),wet);\n        n=normalize(mix(mix(soilN,grassN,turf),rockN,cliff));\n        float snow=smoothstep(.63,.91,ink.b);\n        c=mix(c,pow(ink,vec3(2.2))*(.814+.18*noise),snow*.794);\n    } else if(finish==6){\n        float wear=grain(world.xy*15.1);\n        float lane=abs(abs(detail.x+.024*noise)-.445);\n        float rut=(1.-smoothstep(.027,.125,lane))*nearby;\n        float edge=smoothstep(.429,.98,abs(detail.x)+noise*.145);\n        c=finishSurface(c,n,1,.492,1.);\n        c*=vec3(1.,.906,.835)*(1.04+noise*.287+wear*.173-rut*.32);\n        c=mix(c,c*vec3(.674,.829,.748),edge*.726);\n        c*=mix(.733,1.117,smoothstep(.14,.913,wear));\n    } else if(finish==7){\n        c=finishSurface(c,n,9,.364,.92);\n        c*=.928+.13*noise+.085*sin(detail.x*97.);\n    } else if(finish==9 || finish==21){\n        float shade1=leaves((world.xy+vec2(.714,-.568)*world.z)*10.);\n        float shade2=leaves((world.yz+vec2(-.281,.425)*world.x)*18.);\n        float var=.805+(.226*shade1+.219*shade2)*nearby+.177*noise;\n        float green=smoothstep(-.067,.174,ink.g-ink.r);\n        c*=mix(vec3(.929,.921,.964),vec3(.713,.808,1.071),green)*var;\n        n=normalize(n+vec3(-.12,.106,.675));\n    } else if(finish==16 || finish==23){\n        n=normalize(n+vec3(0,0,1.286));\n        c*=vec3(.859,.876,1.048);\n    } else if(finish==4 || finish==20){\n        c*=finish==4?.681:1.169;\n    } else if(finish==22){\n        c*=.863+.31*grain(vec2(world.x*151.,world.z*4.767));\n        c+=vec3(.059,.119,.131);\n    } else if(finish==18){\n        return c*vec3(1.67,1.318,.767)+vec3(.43,.054,0.);\n    } else {\n        int id=finish==10 ? 3 : finish==11 ? 4 : finish==12 ? 6 : finish==13 ? 7 :\n               finish==14 ? 8 : finish==8 ? 5 : 2;\n        float scale=id==3?.37:id==4?.47:id==5?.741:id==6?.637:id==7?.39:id==8?.121:.82;\n        float amount=id==2?.751:id==6?.876:.923;\n        c=finishSurface(c,n,id,scale,amount);\n        if(finish==12 || finish==0 || finish==19) c*=vec3(.853,.874,.919);\n        if(finish==0 || finish==19){\n            vec3 other=n;\n            vec3 joints=finishSurface(c,other,6,.481,.624);\n            c=mix(c,joints,.492)*(.922+.158*noise);\n            n=normalize(mix(n,other,.488));\n        }\n        if(finish==13) c=mix(c,vec3(dot(c,vec3(.283,.642,.075))),.26)*vec3(.793,.876,.947);\n    }\n    float key=sat(dot(n,sun));\n    vec3 hemi=mix(vec3(.086,.123,.172),vec3(.326,.397,.536),sat(.511+.489*n.z));\n    vec3 fill=vec3(.107,.141,.16)*sat(dot(n,vec3(.28,.71,.245)));\n    vec3 beam=vec3(1.046,.936,.798)*key*lit;\n    vec3 result=c*(hemi*ao+fill*ao+beam*(.53+.47*ao));\n    if(finish==3 || finish==15){\n        float gloss=pow(sat(dot(n,normalize(eye+sun))),23.);\n        result+=vec3(1,.826,.516)*(.048+.744*gloss)*lit;\n    }\n    if(finish==17) result+=vec3(.245,.089,.021);\n    return result;\n}\n\nvoid main(){\n    vec3 radiance=reliefColor();\n    vec3 mapped=pow(max(radiance,vec3(.000001)),vec3(.455));\n    mapped=mapped*.974+vec3(.014,.022,.04);\n    mapped=mix(mapped,vec3(1.),sat(max(mapped.r,max(mapped.g,mapped.b))-1.)*.38);\n    float fade=max(smoothstep(112.,138.7,abs(world.x)),smoothstep(75.,94.6,abs(world.y)));\n    mapped=mix(mapped,vec3(.03137,.09804,.19216),fade);\n    pixel=vec4(clamp(mapped,0.,1.),1.);\n}\n","finish":"in vec2 uv;\nuniform sampler2D scene;\nuniform sampler2D distanceMap;\nuniform float planeScale;\nuniform float depthSpan;\nlayout(location=0) out vec4 pixel;\n\nfloat slope(float a,float b){\n    return abs(a)<abs(b)?a:-b;\n}\n\nfloat contact(vec2 stepSize,float z){\n    float ratio=depthSpan/planeScale;\n    vec2 dx=vec2(stepSize.x,0);\n    vec2 dy=vec2(0,stepSize.y);\n    vec2 grad=vec2(slope(z-texture(distanceMap,uv+dx).r,z-texture(distanceMap,uv-dx).r),\n                   slope(z-texture(distanceMap,uv+dy).r,z-texture(distanceMap,uv-dy).r))*ratio;\n    vec3 normal=normalize(vec3(-grad,1.));\n    float spread=clamp(.464/planeScale,8.,64.);\n    vec2 axis=vec2(.89,.456);\n    float total=0.;\n    for(int i=0;i<24;++i){\n        float u=(float(i)+.75)/24.;\n        vec2 q=round(axis*(1.31+u*u*spread));\n        vec3 delta=vec3(q,(z-texture(distanceMap,uv+q*stepSize).r)*ratio);\n        float magnitude=length(delta);\n        float angle=max(0.,dot(delta,normal)/max(magnitude,.001)-.106);\n        float shadow=(1.-smoothstep(.178*spread,spread*2.06,magnitude));\n        total+=angle*shadow;\n        axis=mat2(-.7373689,.6754903,-.6754903,-.7373689)*axis;\n    }\n    return clamp(total*.124,0.,.746);\n}\n\nvoid main(){\n    vec2 stepSize=1./vec2(textureSize(scene,0));\n    float z=texture(distanceMap,uv).r;\n    vec3 base=texture(scene,uv).rgb;\n    float occ=contact(stepSize,z);\n    vec3 shade=base*(vec3(1)-occ*vec3(.798,.753,.639));\n    float luma=dot(shade,vec3(.254,.629,.117));\n    shade=mix(vec3(luma),shade,.943);\n    vec3 grade=shade*(1.+.078*(1.-luma))-.022;\n    grade=mix(grade,vec3(.109,.144,.181),.157*(1.-smoothstep(.126,.426,luma)));\n    grade+=vec3(.015,.012,.004)*smoothstep(.42,.78,luma);\n    pixel=vec4(clamp(grade,0.,1.),1.);\n}\n","viewport":"out vec2 uv;\nvoid main(){\n    uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);\n    gl_Position=vec4(uv*2.-1.,0.,1.);\n}\n","anchors":[{"id":"Tomb","kind":"major","position":[0,0,2.5],"rise":3.94,"view":[14,29,23]},{"id":"Helianor","kind":"major","position":[-63,-14,1.42],"rise":3.49,"view":[-23,28,24]},{"id":"KaraZar","kind":"major","position":[55,8,2.22],"rise":2.75,"view":[19,34,24]},{"id":"Manorpas","kind":"major","position":[-4,-41.8,0.87],"rise":0.92,"view":[9,37,18.3]},{"id":"Brinnholm","kind":"major","position":[-48,41.7,0.97],"rise":0.38,"view":[161,39,20.7]},{"id":"Azhar","kind":"major","position":[76.4,-31.4,1.02],"rise":0.83,"view":[56,39,18.7]},{"id":"Delta","kind":"site","position":[-62.5,-44.8,0.73],"rise":0.48,"view":[13,42,16]},{"id":"Barracks","kind":"site","position":[-49,7,3.2],"rise":1.28,"view":[22,34,13]},{"id":"EastWatch","kind":"site","position":[37.6,-4.6,1.8],"rise":1.27,"view":[151,39,11]},{"id":"WestWatch","kind":"site","position":[-37,5.8,1.74],"rise":1.27,"view":[23,39,11]},{"id":"Ouroboros","kind":"site","position":[-75,23,2.88],"rise":0.72,"view":[26,43,9.7]},{"id":"AshRuins","kind":"site","position":[44.2,-3.5,1.96],"rise":0.51,"view":[155,52,10]},{"id":"PassWest","kind":"site","position":[-7,40,4.7],"rise":1.13,"view":[147,44,12.4]},{"id":"PassEast","kind":"site","position":[6.7,39.7,4.75],"rise":1.21,"view":[38,45,12.9]},{"id":"SaltWells","kind":"site","position":[44,32,2.45],"rise":0.82,"view":[20,41,10]},{"id":"Fork","kind":"site","position":[51.5,-29,1.91],"rise":0.88,"view":[-12,44,9.3]},{"id":"Canyon","kind":"site","position":[58.5,-13,2.2],"rise":1.02,"view":[146,49,10.7]},{"id":"Camp","kind":"major","position":[-17,-40,1.03],"rise":0.24,"view":[11,41,8.3]},{"id":"WestPort","kind":"site","position":[-86.5,-16,1.3],"rise":0.39,"view":[-62,43,15]},{"id":"Cove","kind":"site","position":[-93,10.3,1.17],"rise":0.39,"view":[-60,42,15.5]},{"id":"HighGate","kind":"site","position":[69.5,44.5,6.45],"rise":0.76,"view":[-38,44,10.3]},{"id":"Valaris","kind":"realm","position":[-71,14,2.27],"rise":0,"view":[5,57,120]},{"id":"Kairos","kind":"realm","position":[67,-12,6.1],"rise":0,"view":[1,56,118]},{"id":"NorthBasin","kind":"basin","position":[2,29,0],"rise":0,"view":[3,60,86]},{"id":"SouthBasin","kind":"basin","position":[0,-29.5,0],"rise":0,"view":[4,62,82]},{"id":"Erna","kind":"feature","position":[-70,-13,0.8],"rise":0,"view":[-7,54,72]},{"id":"Tir","kind":"feature","position":[51,15.2,1.64],"rise":0,"view":[1,52,50]},{"id":"WhiteRange","kind":"feature","position":[74,32,9.03],"rise":0,"view":[-19,47,75]},{"id":"SaltSteppe","kind":"feature","position":[36,37,1.63],"rise":0,"view":[1,52,50]},{"id":"KingsRoad","kind":"feature","position":[-41,-35,1.62],"rise":0,"view":[3,54,84]},{"id":"Melovka","kind":"feature","position":[-21.53,-39.73,1.21],"rise":0,"view":[4,38,13.7]},{"id":"NorthPass","kind":"feature","position":[0,40,1.2],"rise":1.16,"view":[172,54,37]},{"id":"SouthPass","kind":"feature","position":[6,-40.4,1.68],"rise":0,"view":[4,50,55]}]};
+for (const item of regionalArt.anchors) {
+  const row = atlas.region[item.id];
+  if (!row) throw Error('Atlas ' + item.id);
+  row.splice(4, 4, ...item.view, item.rise);
+}
+
+function unpackRegion(packet) {
+  const header = new DataView(packet);
+  if (header.getUint32(0) !== 0x53574132) throw Error('Atlas format');
+  let offset = 4;
+  const u32 = () => {
+    const x = header.getUint32(offset, true);
+    offset += 4;
+    return x;
+  };
+  const f32 = () => {
+    const x = header.getFloat32(offset, true);
+    offset += 4;
+    return x;
+  };
+  const count = u32(),
+    variants = u32(),
+    points = u32(),
+    triangles = u32(),
+    placements = u32();
+  if (
+    count > 4096 ||
+    variants > 512 ||
+    points > 12000000 ||
+    triangles > 4000000 ||
+    placements > 1000000
+  )
+    throw Error('Atlas dimensions');
+  const all = [];
+  let v0 = 0,
+    first = 0;
+  for (let i = 0; i < count + variants; i++) {
+    const n = u32(),
+      length = u32() * 3;
+    const entry = { v0, n, first, length };
+    if (i >= count)
+      Object.assign(entry, { start: u32(), copies: u32(), minimum: f32(), maximum: f32() });
+    all.push(entry);
+    first += length;
+    v0 += n;
+  }
+  if (v0 !== points || first !== 3 * triangles) throw Error('Atlas batches');
+  const decode = (n, stride) => {
+    const src = new Uint8Array(packet, offset, n * stride),
+      output = new Uint8Array(src.length);
+    offset += src.length;
+    for (let j = 0; j < stride; j++) {
+      let k = n * j,
+        val = 0;
+      for (let i = j; i < output.length; i += stride) {
+        val = (val + src[k++]) & 255;
+        output[i] = val;
+      }
+    }
+    return output;
+  };
+  const vertices = decode(points, 24);
+  const indices = decode(triangles * 3, 4);
+  const transforms = decode(placements, 32);
+  const data = new Float32Array(vertices.buffer);
+  for (let batch of all) {
+    let a = Infinity,
+      b = Infinity,
+      c = Infinity,
+      d = -Infinity,
+      e = -Infinity,
+      f = -Infinity;
+    const hi = (batch.v0 + batch.n) * 6;
+    for (let j = batch.v0 * 6; j < hi; j += 6) {
+      a = Math.min(a, data[j]);
+      b = Math.min(b, data[j + 1]);
+      c = Math.min(c, data[j + 2]);
+      d = Math.max(d, data[j]);
+      e = Math.max(e, data[j + 1]);
+      f = Math.max(f, data[j + 2]);
+    }
+    batch.halfZ = (f - c) * 0.5;
+    batch.center = [(a + d) / 2, (b + e) / 2, (c + f) / 2];
+    batch.radius = 0.5 * Math.hypot(d - a, e - b, f - c);
+    batch.bound = [
+      Math.max(Math.abs(a), Math.abs(d)),
+      Math.max(Math.abs(b), Math.abs(e)),
+      Math.max(Math.abs(c), Math.abs(f)),
+    ];
+  }
+  return {
+    vertices,
+    indices,
+    transforms,
+    offset,
+    tiles: all.slice(0, count),
+    levels: all.slice(count),
+    triangles,
+  };
+}
+
+async function paletteForRegion(packet, offset) {
+  const input = new DataView(packet);
+  const u32 = () => {
+    const value = input.getUint32(offset, true);
+    offset += 4;
+    return value;
+  };
+  const layers = u32(),
+    size = u32();
+  if (layers !== 11 || size !== 512) throw Error('Atlas materials');
+  const type = gl.TEXTURE_2D_ARRAY;
+  const textures = [gl.SRGB8_ALPHA8, gl.RGBA8].map((format) => {
+    const texture = gl.createTexture();
+    gl.bindTexture(type, texture);
+    gl.texStorage3D(type, 1 + Math.log2(size), format, size, size, layers);
+    gl.texParameteri(type, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(type, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    return texture;
+  });
+  const bytes = new Uint8Array(packet);
+  for (let i = 0; i < layers; i++) {
+    for (const item of textures) {
+      const length = u32();
+      const image = await createImageBitmap(
+        new Blob([bytes.subarray(offset, offset + length)], { type: 'image/webp' }),
+        {
+          imageOrientation: 'flipY',
+          premultiplyAlpha: 'none',
+          colorSpaceConversion: 'none',
+        },
+      );
+      offset += length;
+      if (image.width !== size || image.height !== size) throw Error('Texture dimensions');
+      gl.bindTexture(type, item);
+      gl.texSubImage3D(type, 0, 0, 0, i, size, size, 1, gl.RGBA, gl.UNSIGNED_BYTE, image);
+      image.close();
+    }
+  }
+  if (offset !== bytes.length) throw Error('Extra bytes');
+  for (const layer of textures) {
+    gl.bindTexture(type, layer);
+    gl.generateMipmap(type);
+  }
+  gl.bindTexture(type, null);
+  return textures;
+}
+
+function translated(eye, right, up, center, w, h, depth) {
+  const m = matrices(eye, right, up, w, h, depth);
+  m[12] = (-2 * dot(center, right)) / w;
+  m[13] = (-2 * dot(center, up)) / h;
+  m[14] = dot(center, eye) / depth;
+  return m;
+}
+
+function activePictures() {
+  const color = gl.createTexture(),
+    z = gl.createTexture(),
+    fbo = gl.createFramebuffer();
+  let width = 0,
+    height = 0;
+  function bind(w, h) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, w, h);
+    if (w === width && h === height) return;
+    width = w;
+    height = h;
+    function attach(tex, slot, format, layout, formatType, filter) {
+      gl.bindTexture(gl.TEXTURE_2D, tex);
+      gl.texImage2D(gl.TEXTURE_2D, 0, format, w, h, 0, layout, formatType, null);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, filter);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, slot, gl.TEXTURE_2D, tex, 0);
+    }
+    attach(color, gl.COLOR_ATTACHMENT0, gl.RGBA8, gl.RGBA, gl.UNSIGNED_BYTE, gl.LINEAR);
+    attach(
+      z,
+      gl.DEPTH_ATTACHMENT,
+      gl.DEPTH_COMPONENT24,
+      gl.DEPTH_COMPONENT,
+      gl.UNSIGNED_INT,
+      gl.NEAREST,
+    );
+    gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+    if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+      throw Error('Regional target');
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+  return { color, z, bind };
+}
+
+async function loadRegion(model, packet) {
+  const preamble =
+    '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DArray;\nprecision highp sampler2DShadow;\n';
+  const lit = program(preamble + regionalArt.vertex, preamble + regionalArt.pixel);
+  const sunPass = program(preamble + regionalArt.vertex, preamble + 'void main(){}');
+  const finish = program(preamble + regionalArt.viewport, preamble + regionalArt.finish);
+  const geometry = unpackRegion(packet);
+  const { levels, tiles, transforms, offset } = geometry;
+  const layers = await paletteForRegion(packet, offset);
+  const vao = gl.createVertexArray();
+  const target = activePictures();
+  const surface = gl.createBuffer(),
+    faces = gl.createBuffer(),
+    copies = gl.createBuffer();
+  gl.bindVertexArray(vao);
+  gl.bindBuffer(gl.ARRAY_BUFFER, surface);
+  gl.bufferData(gl.ARRAY_BUFFER, geometry.vertices, gl.STATIC_DRAW);
+  gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geometry.indices, gl.STATIC_DRAW);
+  function attribute(slot, n, type, normalize, start) {
+    gl.enableVertexAttribArray(slot);
+    gl.vertexAttribPointer(slot, n, type, normalize, 24, start);
+  }
+  attribute(0, 3, gl.FLOAT, false, 0);
+  attribute(1, 3, gl.UNSIGNED_BYTE, true, 12);
+  attribute(2, 1, gl.UNSIGNED_BYTE, false, 15);
+  attribute(3, 3, gl.BYTE, true, 16);
+  attribute(4, 1, gl.UNSIGNED_BYTE, true, 19);
+  attribute(5, 2, gl.SHORT, false, 20);
+  for (let i = 6; i <= 8; i++) gl.vertexAttribDivisor(i, 1);
+  gl.bindVertexArray(null);
+  const positions = new Float32Array(transforms.buffer);
+  const bits = new Uint32Array(transforms.buffer);
+  const active = new Uint32Array(bits.length);
+  const offscreen = new Uint32Array(bits.length / 8);
+  const sun = norm([-0.87, -0.57, 1.28]);
+  const lightRight = norm(cross([0, 0, 1], sun)),
+    lightUp = cross(sun, lightRight);
+  const batches = [];
+  function prepare(focus, right, up, w, h) {
+    batches.length = 0;
+    let length = 0,
+      total = 0;
+    const scale = Math.min(240, Math.max(h, w * 0.5));
+    const planar = Math.hypot(up[0], up[1]),
+      vertical = Math.abs(up[2]);
+    for (const level of levels) {
+      if (scale < level.minimum || scale >= level.maximum) continue;
+      const start = length;
+      const [a, b] = level.bound;
+      const mid = level.center[2],
+        radius = level.halfZ;
+      let shadows = 0;
+      const end = (level.start + level.copies) * 8;
+      for (let i = level.start * 8; i < end; i += 8) {
+        const x = positions[i] - focus[0],
+          y = positions[i + 1] - focus[1],
+          z = positions[i + 2] - focus[2] + mid * positions[i + 6];
+        const rx = positions[i + 4] * a,
+          ry = positions[i + 5] * b,
+          rz = positions[i + 6] * radius;
+        const r = Math.sqrt(rx * rx + ry * ry);
+        const dx = Math.abs(x * right[0] + y * right[1]) - w * 0.5;
+        const dy = Math.abs(x * up[0] + y * up[1] + z * up[2]) - h * 0.5;
+        if (dx <= r && dy <= planar * r + vertical * rz) {
+          for (let k = 0; k < 8; k++) active[length++] = bits[i + k];
+        } else if (Math.max(dx, dy) <= r + 3 * rz + 0.18) offscreen[shadows++] = i;
+      }
+      const count = (length - start) / 8;
+      total += count;
+      for (let j = 0; j < shadows; j++) {
+        const i = offscreen[j];
+        for (let k = 0; k < 8; k++) active[length++] = bits[i + k];
+      }
+      if (length > start) batches.push({ start: start * 4, count, shadows, level });
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER, copies);
+    if (length) gl.bufferData(gl.ARRAY_BUFFER, active.subarray(0, length), gl.STREAM_DRAW);
+    model.visible = total;
+  }
+
+  function renderBatches(focus, right, up, w, h, shade = false) {
+    for (let i = 6; i <= 8; i++) gl.disableVertexAttribArray(i);
+    gl.vertexAttrib4f(7, 0, 0, 0, 0);
+    let start = 0,
+      count = 0;
+    const draw = () => {
+      if (count) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, start * 4);
+      count = 0;
+    };
+    for (const tile of tiles) {
+      const point = difference(tile.center, focus);
+      if (
+        Math.abs(dot(right, point)) > w * 0.5 + tile.radius ||
+        Math.abs(dot(up, point)) > h * 0.5 + tile.radius
+      ) {
+        draw();
+        continue;
+      }
+      if (!count) start = tile.first;
+      count += tile.length;
+    }
+    draw();
+    if (!batches.length) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, copies);
+    for (let i = 6; i <= 8; i++) gl.enableVertexAttribArray(i);
+    for (const batch of batches) {
+      gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 32, batch.start);
+      gl.vertexAttribPointer(7, 3, gl.FLOAT, false, 32, batch.start + 16);
+      gl.vertexAttribPointer(8, 3, gl.UNSIGNED_BYTE, true, 32, batch.start + 28);
+      const count = batch.count + (shade ? batch.shadows : 0);
+      if (count)
+        gl.drawElementsInstanced(
+          gl.TRIANGLES,
+          batch.level.length,
+          gl.UNSIGNED_INT,
+          batch.level.first * 4,
+          count,
+        );
+    }
+  }
+  function sample(unit, texture, location, type = gl.TEXTURE_2D) {
+    gl.activeTexture(gl.TEXTURE0 + unit);
+    gl.bindTexture(type, texture);
+    gl.uniform1i(location, unit);
+  }
+  function present({ eye, right, up }, center, w, h) {
+    prepare(center, right, up, w, h);
+    const span = Math.max(w, h) * 0.78 + 5;
+    const step = (span * 2) / shadowSize;
+    const light = translated(sun, lightRight, lightUp, center, span * 2, span * 2, 384);
+    for (let i = 12; i <= 13; i++)
+      light[i] = (Math.round(light[i] * shadowSize * 0.5) * 2) / shadowSize;
+    gl.enable(gl.DEPTH_TEST);
+    gl.disable(gl.CULL_FACE);
+    gl.disable(gl.BLEND);
+    gl.depthMask(true);
+    gl.bindVertexArray(vao);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
+    gl.viewport(0, 0, shadowSize, shadowSize);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(sunPass.obj);
+    gl.uniformMatrix4fv(sunPass.u.viewProjection, false, light);
+    renderBatches(center, lightRight, lightUp, 2 * span, 2 * span, true);
+    const oversample = clamp(Math.sqrt(3250000 / (canvas.width * canvas.height)), 1, 1.35);
+    const dw = Math.round(canvas.width * oversample),
+      dh = Math.round(canvas.height * oversample);
+    target.bind(dw, dh);
+    gl.clearColor(0.03137, 0.09804, 0.19216, 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+    gl.useProgram(lit.obj);
+    const u = lit.u;
+    gl.uniformMatrix4fv(u.viewProjection, false, translated(eye, right, up, center, w, h, 512));
+    gl.uniformMatrix4fv(u.sunlight, false, light);
+    gl.uniform3fv(u.eye, eye);
+    gl.uniform3fv(u.sun, sun);
+    gl.uniform1f(u.footprint, step);
+    gl.uniform1f(u.span, h);
+    sample(0, shadow, u.shade);
+    sample(1, layers[0], u._SurfaceColors, gl.TEXTURE_2D_ARRAY);
+    sample(2, layers[1], u._SurfaceRelief, gl.TEXTURE_2D_ARRAY);
+    renderBatches(center, right, up, w, h);
+    gl.bindVertexArray(null);
+    gl.disable(gl.DEPTH_TEST);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.useProgram(finish.obj);
+    sample(0, target.color, finish.u.scene);
+    sample(1, target.z, finish.u.distanceMap);
+    gl.uniform1f(finish.u.planeScale, w / dw);
+    gl.uniform1f(finish.u.depthSpan, 1024);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, shadow);
+    gl.clearColor(0, 0, 0, 0);
+    gl.enable(gl.DEPTH_TEST);
+  }
+  model.triangles = geometry.triangles;
+  model.present = present;
+  model.vao = vao;
+}
+
+const sources = {"world-data": ["world-27e67383cb3f58.bin", 10945361], "map-data": ["map-e2bf1c75fe68ec.bin", 21438591]};
+const scenes = [
+  {"name":"Melovka","at":[-21.84,-41.26,2.289],"span":8.728,"yaw":4,"pitch":40,"title":"Меловка","portrait":11.937},
+  {"name":"NorthBridge","at":[-21.315,-42.127,1.38],"span":2.283,"yaw":5,"pitch":34,"title":"Большой мост","portrait":2.495},
+  {"name":"Footbridge","at":[-21.269,-44.247,1.076],"span":1.916,"yaw":-10,"pitch":31,"title":"Малый мост","portrait":2.966},
+  {"name":"Falls","at":[-21.51,-39.81,1.724],"span":2.37,"yaw":8,"pitch":28,"title":"У водопада","portrait":1.945},
+  {"name":"Mill","at":[-25.49,-43.274,2.024],"span":2.827,"yaw":-17,"pitch":30,"title":"Мельница","portrait":2.71},
+  {"name":"Camp","at":[-17.09,-40.25,1.274],"span":3.895,"yaw":17,"pitch":42,"title":"Полевой лагерь","portrait":4.23},
+  {"name":"Helianor","at":[-63,-14,4.9],"span":13.8,"yaw":-23,"pitch":28,"title":"Гелианор","portrait":14.31},
+  {"name":"Valaris","at":[-64,-14.4,1.575],"span":32.83,"yaw":-11,"pitch":46,"title":"Долина Эрны","portrait":31.65},
+  {"name":"Shrine","at":[-75,23,3.61],"span":5.782,"yaw":26,"pitch":43,"title":"Западное святилище","portrait":5.82},
+  {"name":"Brinnholm","at":[-47.611,44.1,1.63],"span":12.78,"yaw":162,"pitch":42,"title":"Бриннхольм","portrait":10.39},
+  {"name":"Frontier","at":[-43.816,6.65,3.233],"span":13.991,"yaw":-12,"pitch":31,"title":"Западный рубеж","portrait":17.38},
+  {"name":"North","at":[0,40.26,2.447],"span":17.01,"yaw":171,"pitch":58,"title":"Северный проход","portrait":19.7},
+  {"name":"SaltWells","at":[44,32,2.95],"span":4.15,"yaw":20,"pitch":35,"title":"Соляные колодцы","portrait":4.47},
+  {"name":"Kairos","at":[51,15.2,2.13],"span":19.82,"yaw":4,"pitch":43,"title":"Каналы Тира","portrait":22.13},
+  {"name":"KaraZar","at":[55,8,5],"span":13.31,"yaw":19,"pitch":34,"title":"Кара-Зар","portrait":14.39},
+  {"name":"Post","at":[44.36,-3.82,2.613],"span":5.971,"yaw":132,"pitch":46,"title":"Руины храма Наджи","portrait":6.36},
+  {"name":"Fork","at":[51.52,-29,2.603],"span":4.667,"yaw":-12,"pitch":37,"title":"Караванный двор","portrait":4.42},
+  {"name":"Azhar","at":[78.3,-32.363,1.723],"span":12.64,"yaw":56,"pitch":36,"title":"Азхар","portrait":11.1},
+  {"name":"Manorpas","at":[-4,-43.61,1.646],"span":12.57,"yaw":11,"pitch":37,"title":"Манорпас","portrait":11.5},
+  {"name":"Docks","at":[-4,-47.57,1.13],"span":7.412,"yaw":16,"pitch":39,"title":"Пристань Манорпаса","portrait":7.95},
+  {"name":"Center","at":[0,0,1.46],"span":51.78,"yaw":-14,"pitch":49,"title":"Два кольца","portrait":56.35},
+  {"name":"Tomb","at":[0,0,6.03],"span":13.94,"yaw":14,"pitch":29,"title":"Гробница Героев","portrait":12.56},
+  {"name":"Oblique","at":[-2,-21.1,1.8],"span":64.73,"yaw":-10,"pitch":27,"title":"Южный проход","portrait":124.17},
+  {"name":"Elionar","at":[0,1,2],"span":126.314,"yaw":0,"pitch":52,"title":"Внутреннее море","portrait":218.4}
+];
+let picture = null;
+let restoreNames = false;
 const results = new Map();
 const slim = matchMedia('(max-width:1050px)');
 const compactNetwork = () =>
@@ -2379,6 +2861,64 @@ async function hostedMesh(key) {
   }
 }
 
+function leavePicture() {
+  if (!picture) return;
+  if (location.hash === '#view=' + picture.name) history.replaceState(null, '', '#region');
+  picture = null;
+  $('atlas').removeAttribute('data-picture');
+  $('views').hidden = true;
+  $('names').setAttribute('aria-pressed', String(restoreNames));
+}
+
+function framePicture() {
+  const { yaw, pitch, at, span, portrait } = picture;
+  jump([yaw, pitch, ...at, Math.max(span, portrait / aspect)], 0);
+}
+
+function showPicture(entry) {
+  if (!picture) {
+    if (mode !== 1) change(1);
+    else clear();
+    restoreNames = nameMode();
+    $('names').setAttribute('aria-pressed', 'false');
+  }
+  picture = entry;
+  $('atlas').dataset.picture = entry.name;
+  $('views').hidden = false;
+  $('viewFocus').textContent = entry.title;
+  history.replaceState(null, '', '#view=' + entry.name);
+  framePicture();
+}
+
+function stepPicture(direction) {
+  const index = scenes.indexOf(picture);
+  showPicture(scenes[(index + direction + scenes.length) % scenes.length]);
+}
+
+$('tour').onclick = () => {
+  const selected =
+    {
+      KingsRoad: 'Melovka',
+      Ouroboros: 'Shrine',
+      SouthPass: 'Oblique',
+      NorthPass: 'North',
+      AshRuins: 'Post',
+      Barracks: 'Frontier',
+      Tir: 'Kairos',
+      Erna: 'Valaris',
+    }[current] || current;
+  const nearby = scenes.find((s) => s.name === selected);
+  showPicture(nearby || scenes[0]);
+  $('viewFocus').focus({ preventScroll: true });
+};
+$('viewPrev').onclick = () => stepPicture(-1);
+$('viewNext').onclick = () => stepPicture(1);
+$('viewFocus').onclick = framePicture;
+$('viewExit').onclick = () => {
+  clear();
+  $('tour').focus({ preventScroll: true });
+};
+
 function routeAtlas() {
   const anchor = location.hash.slice(1);
   if (anchor === 'book' || anchor.startsWith('book=')) {
@@ -2393,10 +2933,15 @@ function routeAtlas() {
     return;
   }
   if (!view) return;
+  const target = scenes.find((s) => anchor === 'view=' + s.name);
+  if (!$('reader').hidden) $('shut').click();
+  if (target) {
+    showPicture(target);
+    return;
+  }
   const id = anchor.startsWith('place=') ? anchor.slice(6) : '';
   const m = Number(anchor === 'region' || Object.hasOwn(atlas.region, id));
   change(m);
-  if (!$('reader').hidden) $('shut').click();
   if (id && Object.hasOwn(atlas.index, id)) choose(id, m);
   if (anchor === 'routes') sail('*');
 }
