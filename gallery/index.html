@@ -125,6 +125,10 @@ video {
   margin-bottom: 42px;
 }
 .chapters button {
+  flex: none;
+  min-height: 44px;
+  border-radius: 0;
+  scroll-snap-align: start;
   background: none;
   border: none;
   cursor: pointer;
@@ -342,7 +346,7 @@ html:has(dialog[open]) {
   margin-left: auto;
   color: var(--faint);
 }
-button {
+dialog button {
   background: #132433;
   border: 1px solid var(--line);
   border-radius: 50%;
@@ -393,6 +397,8 @@ button {
   }
   .chapters {
     overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scrollbar-color: #516e7d transparent;
     flex-wrap: nowrap;
     white-space: nowrap;
     margin-bottom: 23px;
@@ -505,23 +511,23 @@ button {
 <div class="lead">
 <div class="kicker">Second Wind &nbsp; / &nbsp; Элионар</div>
 <h1>Внутреннее море</h1>
-<p>От мельницы над Меловкой до пристани Манорпаса. Посмотрите, как идёт под парусом торговое судно, или <a href="../#view=Voyage">следуйте за ним на карте ↗</a></p>
+<p>От садов Меловки до судоверфи Бриннхольма. Посмотрите, как <a href="../#view=Crane">грузят зерно</a> в дельте Эрны, или <a href="../#view=Merchant">проследите за торговым судном ↗</a></p>
 <a class="cta" href="../sea.mp4">Открыть видео <b>↗</b></a><small>48 с · без звука</small>
 </div>
 </section>
 <div class="chapters" role="group" aria-label="Перейти к эпизоду"><button data-stop="0"><b>0:00</b>Меловка</button>
-<button data-stop="4"><b>0:04</b>Мельница</button>
-<button data-stop="8"><b>0:08</b>У водопада</button>
-<button data-stop="12"><b>0:12</b>Большой мост</button>
-<button data-stop="16"><b>0:16</b>Полевой лагерь</button>
-<button data-stop="20"><b>0:20</b>У костра</button>
-<button data-stop="24"><b>0:24</b>Пристань Манорпаса</button>
-<button data-stop="28"><b>0:28</b>В открытом море</button>
-<button data-stop="32"><b>0:32</b>Бриннхольм</button>
+<button data-stop="4"><b>0:04</b>У костра</button>
+<button data-stop="8"><b>0:08</b>Красильный двор</button>
+<button data-stop="12"><b>0:12</b>Погрузка зерна</button>
+<button data-stop="16"><b>0:16</b>Торговое судно</button>
+<button data-stop="20"><b>0:20</b>Бриннхольм</button>
+<button data-stop="24"><b>0:24</b>Восточная караульня</button>
+<button data-stop="28"><b>0:28</b>Варка соли</button>
+<button data-stop="32"><b>0:32</b>Водяное колесо</button>
 <button data-stop="36"><b>0:36</b>Кара-Зар</button>
 <button data-stop="40"><b>0:40</b>Гробница Героев</button>
 <button data-stop="44"><b>0:44</b>Внутреннее море</button></div>
-<div id="views" class="kicker">Атлас &nbsp; / &nbsp; 32 видов</div>
+<div id="views" class="kicker">Виды Элионара &nbsp; / &nbsp; 81</div>
 <section class="set"><h2>Общие виды</h2><div class="grid n3">
 <article>
 <a class="shot" href="../images/Elionar.webp" data-key="Elionar" data-place="../#view=Elionar" data-size="3200 × 1800">
@@ -539,7 +545,7 @@ button {
 <span><em>03</em>Планета Элионар</span></a>
 <a href="../" class="pin" aria-label="Планета Элионар на карте" title="Показать на карте">↗</a></article>
 </div></section>
-<section class="set"><h2>Королевский тракт</h2><div class="grid n7">
+<section class="set"><h2>Королевский тракт</h2><div class="grid n10">
 <article>
 <a class="shot" href="../images/Melovka.webp" data-key="Melovka" data-place="../#view=Melovka" data-size="3200 × 1800">
 <img src="../thumbs/Melovka.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Меловка">
@@ -561,141 +567,394 @@ button {
 <span><em>07</em>У водопада</span></a>
 <a href="../#view=Falls" class="pin" aria-label="У водопада на карте" title="Показать на карте">↗</a></article>
 <article>
+<a class="shot" href="../images/Keep.webp" data-key="Keep" data-place="../#view=Keep" data-size="3200 × 1800">
+<img src="../thumbs/Keep.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Замок над Меловкой">
+<span><em>08</em>Замок над Меловкой</span></a>
+<a href="../#view=Keep" class="pin" aria-label="Замок над Меловкой на карте" title="Показать на карте">↗</a></article>
+<article>
 <a class="shot" href="../images/Mill.webp" data-key="Mill" data-place="../#view=Mill" data-size="3200 × 1800">
 <img src="../thumbs/Mill.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Мельница">
-<span><em>08</em>Мельница</span></a>
+<span><em>09</em>Мельница</span></a>
 <a href="../#view=Mill" class="pin" aria-label="Мельница на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Garden.webp" data-key="Garden" data-place="../#view=Garden" data-size="3200 × 1800">
+<img src="../thumbs/Garden.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Глициния">
+<span><em>10</em>Глициния</span></a>
+<a href="../#view=Garden" class="pin" aria-label="Глициния на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/SunArch.webp" data-key="SunArch" data-place="../#view=SunArch" data-size="3200 × 1800">
+<img src="../thumbs/SunArch.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="У солнечной арки">
+<span><em>11</em>У солнечной арки</span></a>
+<a href="../#view=SunArch" class="pin" aria-label="У солнечной арки на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Camp.webp" data-key="Camp" data-place="../#view=Camp" data-size="3200 × 1800">
 <img src="../thumbs/Camp.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Полевой лагерь">
-<span><em>09</em>Полевой лагерь</span></a>
+<span><em>12</em>Полевой лагерь</span></a>
 <a href="../#view=Camp" class="pin" aria-label="Полевой лагерь на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Hearth.webp" data-key="Hearth" data-place="../#view=Hearth" data-size="3200 × 1800">
 <img src="../thumbs/Hearth.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="У костра">
-<span><em>10</em>У костра</span></a>
+<span><em>13</em>У костра</span></a>
 <a href="../#view=Hearth" class="pin" aria-label="У костра на карте" title="Показать на карте">↗</a></article>
 </div></section>
-<section class="set"><h2>Валарис</h2><div class="grid n4">
+<section class="set"><h2>Долина Эрны</h2><div class="grid n10">
 <article>
 <a class="shot" href="../images/Valaris.webp" data-key="Valaris" data-place="../#view=Valaris" data-size="3200 × 1800">
 <img src="../thumbs/Valaris.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Долина Эрны">
-<span><em>11</em>Долина Эрны</span></a>
+<span><em>14</em>Долина Эрны</span></a>
 <a href="../#view=Valaris" class="pin" aria-label="Долина Эрны на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Harvest.webp" data-key="Harvest" data-place="../#view=Harvest" data-size="3200 × 1800">
+<img src="../thumbs/Harvest.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="После жатвы">
+<span><em>15</em>После жатвы</span></a>
+<a href="../#view=Harvest" class="pin" aria-label="После жатвы на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Barge.webp" data-key="Barge" data-place="../#view=Barge" data-size="3200 × 1800">
+<img src="../thumbs/Barge.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Зерно для дельты">
+<span><em>16</em>Зерно для дельты</span></a>
+<a href="../#view=Barge" class="pin" aria-label="Зерно для дельты на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Dyers.webp" data-key="Dyers" data-place="../#view=Dyers" data-size="3200 × 1800">
+<img src="../thumbs/Dyers.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Красильный двор">
+<span><em>17</em>Красильный двор</span></a>
+<a href="../#view=Dyers" class="pin" aria-label="Красильный двор на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Erna.webp" data-key="Erna" data-place="../#view=Erna" data-size="3200 × 1800">
+<img src="../thumbs/Erna.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Мост через Эрну">
+<span><em>18</em>Мост через Эрну</span></a>
+<a href="../#view=Erna" class="pin" aria-label="Мост через Эрну на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Helianor.webp" data-key="Helianor" data-place="../#view=Helianor" data-size="3200 × 1800">
 <img src="../thumbs/Helianor.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Гелианор">
-<span><em>12</em>Гелианор</span></a>
+<span><em>19</em>Гелианор</span></a>
 <a href="../#view=Helianor" class="pin" aria-label="Гелианор на карте" title="Показать на карте">↗</a></article>
 <article>
-<a class="shot" href="../images/Shrine.webp" data-key="Shrine" data-place="../#view=Shrine" data-size="3200 × 1800">
-<img src="../thumbs/Shrine.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Западное святилище">
-<span><em>13</em>Западное святилище</span></a>
-<a href="../#view=Shrine" class="pin" aria-label="Западное святилище на карте" title="Показать на карте">↗</a></article>
+<a class="shot" href="../images/Palace.webp" data-key="Palace" data-place="../#view=Palace" data-size="3200 × 1800">
+<img src="../thumbs/Palace.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Парадная лестница">
+<span><em>20</em>Парадная лестница</span></a>
+<a href="../#view=Palace" class="pin" aria-label="Парадная лестница на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Spire.webp" data-key="Spire" data-place="../#view=Spire" data-size="3200 × 1800">
+<img src="../thumbs/Spire.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Королевский шпиль">
+<span><em>21</em>Королевский шпиль</span></a>
+<a href="../#view=Spire" class="pin" aria-label="Королевский шпиль на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Barracks.webp" data-key="Barracks" data-place="../#view=Barracks" data-size="3200 × 1800">
+<img src="../thumbs/Barracks.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Двор академии">
+<span><em>22</em>Двор академии</span></a>
+<a href="../#view=Barracks" class="pin" aria-label="Двор академии на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Frontier.webp" data-key="Frontier" data-place="../#view=Frontier" data-size="3200 × 1800">
 <img src="../thumbs/Frontier.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Западный рубеж">
-<span><em>14</em>Западный рубеж</span></a>
+<span><em>23</em>Западный рубеж</span></a>
 <a href="../#view=Frontier" class="pin" aria-label="Западный рубеж на карте" title="Показать на карте">↗</a></article>
 </div></section>
-<section class="set"><h2>Север и Соляная степь</h2><div class="grid n3">
+<section class="set"><h2>Западные земли</h2><div class="grid n6">
+<article>
+<a class="shot" href="../images/WestWatch.webp" data-key="WestWatch" data-place="../#view=WestWatch" data-size="3200 × 1800">
+<img src="../thumbs/WestWatch.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Западная застава">
+<span><em>24</em>Западная застава</span></a>
+<a href="../#view=WestWatch" class="pin" aria-label="Западная застава на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/WestPort.webp" data-key="WestPort" data-place="../#view=WestPort" data-size="3200 × 1800">
+<img src="../thumbs/WestPort.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Дальний порт">
+<span><em>25</em>Дальний порт</span></a>
+<a href="../#view=WestPort" class="pin" aria-label="Дальний порт на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Cove.webp" data-key="Cove" data-place="../#view=Cove" data-size="3200 × 1800">
+<img src="../thumbs/Cove.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Лесная пристань">
+<span><em>26</em>Лесная пристань</span></a>
+<a href="../#view=Cove" class="pin" aria-label="Лесная пристань на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Pines.webp" data-key="Pines" data-place="../#view=Pines" data-size="3200 × 1800">
+<img src="../thumbs/Pines.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Лес над заливом">
+<span><em>27</em>Лес над заливом</span></a>
+<a href="../#view=Pines" class="pin" aria-label="Лес над заливом на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Shrine.webp" data-key="Shrine" data-place="../#view=Shrine" data-size="3200 × 1800">
+<img src="../thumbs/Shrine.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Западное святилище">
+<span><em>28</em>Западное святилище</span></a>
+<a href="../#view=Shrine" class="pin" aria-label="Западное святилище на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Altar.webp" data-key="Altar" data-place="../#view=Altar" data-size="3200 × 1800">
+<img src="../thumbs/Altar.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Свечи в северном лесу">
+<span><em>29</em>Свечи в северном лесу</span></a>
+<a href="../#view=Altar" class="pin" aria-label="Свечи в северном лесу на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Северный залив</h2><div class="grid n6">
 <article>
 <a class="shot" href="../images/Brinnholm.webp" data-key="Brinnholm" data-place="../#view=Brinnholm" data-size="3200 × 1800">
 <img src="../thumbs/Brinnholm.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Бриннхольм">
-<span><em>15</em>Бриннхольм</span></a>
+<span><em>30</em>Бриннхольм</span></a>
 <a href="../#view=Brinnholm" class="pin" aria-label="Бриннхольм на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Hall.webp" data-key="Hall" data-place="../#view=Hall" data-size="3200 × 1800">
+<img src="../thumbs/Hall.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Зал корабельщиков">
+<span><em>31</em>Зал корабельщиков</span></a>
+<a href="../#view=Hall" class="pin" aria-label="Зал корабельщиков на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Keel.webp" data-key="Keel" data-place="../#view=Keel" data-size="3200 × 1800">
+<img src="../thumbs/Keel.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Закладка киля">
+<span><em>32</em>Закладка киля</span></a>
+<a href="../#view=Keel" class="pin" aria-label="Закладка киля на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Raft.webp" data-key="Raft" data-place="../#view=Raft" data-size="3200 × 1800">
+<img src="../thumbs/Raft.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Вежинская сосна">
+<span><em>33</em>Вежинская сосна</span></a>
+<a href="../#view=Raft" class="pin" aria-label="Вежинская сосна на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Peak.webp" data-key="Peak" data-place="../#view=Peak" data-size="3200 × 1800">
+<img src="../thumbs/Peak.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Сосна над морем">
+<span><em>34</em>Сосна над морем</span></a>
+<a href="../#view=Peak" class="pin" aria-label="Сосна над морем на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Fir.webp" data-key="Fir" data-place="../#view=Fir" data-size="3200 × 1800">
+<img src="../thumbs/Fir.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Граница леса">
+<span><em>35</em>Граница леса</span></a>
+<a href="../#view=Fir" class="pin" aria-label="Граница леса на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Белый хребет</h2><div class="grid n6">
 <article>
 <a class="shot" href="../images/North.webp" data-key="North" data-place="../#view=North" data-size="3200 × 1800">
 <img src="../thumbs/North.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Северный проход">
-<span><em>16</em>Северный проход</span></a>
+<span><em>36</em>Северный проход</span></a>
 <a href="../#view=North" class="pin" aria-label="Северный проход на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Chasm.webp" data-key="Chasm" data-place="../#view=Chasm" data-size="3200 × 1800">
+<img src="../thumbs/Chasm.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Разорванный путь">
+<span><em>37</em>Разорванный путь</span></a>
+<a href="../#view=Chasm" class="pin" aria-label="Разорванный путь на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/PassEast.webp" data-key="PassEast" data-place="../#view=PassEast" data-size="3200 × 1800">
+<img src="../thumbs/PassEast.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Восточная караульня">
+<span><em>38</em>Восточная караульня</span></a>
+<a href="../#view=PassEast" class="pin" aria-label="Восточная караульня на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/PassWest.webp" data-key="PassWest" data-place="../#view=PassWest" data-size="3200 × 1800">
+<img src="../thumbs/PassWest.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Западная караульня">
+<span><em>39</em>Западная караульня</span></a>
+<a href="../#view=PassWest" class="pin" aria-label="Западная караульня на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Snow.webp" data-key="Snow" data-place="../#view=Snow" data-size="3200 × 1800">
+<img src="../thumbs/Snow.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Над ущельем">
+<span><em>40</em>Над ущельем</span></a>
+<a href="../#view=Snow" class="pin" aria-label="Над ущельем на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/HighGate.webp" data-key="HighGate" data-place="../#view=HighGate" data-size="3200 × 1800">
+<img src="../thumbs/HighGate.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Сторожевой двор">
+<span><em>41</em>Сторожевой двор</span></a>
+<a href="../#view=HighGate" class="pin" aria-label="Сторожевой двор на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Соль и вода</h2><div class="grid n6">
 <article>
 <a class="shot" href="../images/SaltWells.webp" data-key="SaltWells" data-place="../#view=SaltWells" data-size="3200 × 1800">
 <img src="../thumbs/SaltWells.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Соляные колодцы">
-<span><em>17</em>Соляные колодцы</span></a>
+<span><em>42</em>Соляные колодцы</span></a>
 <a href="../#view=SaltWells" class="pin" aria-label="Соляные колодцы на карте" title="Показать на карте">↗</a></article>
-</div></section>
-<section class="set"><h2>Каирос</h2><div class="grid n4">
+<article>
+<a class="shot" href="../images/Kettle.webp" data-key="Kettle" data-place="../#view=Kettle" data-size="3200 × 1800">
+<img src="../thumbs/Kettle.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Варка соли">
+<span><em>43</em>Варка соли</span></a>
+<a href="../#view=Kettle" class="pin" aria-label="Варка соли на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Pans.webp" data-key="Pans" data-place="../#view=Pans" data-size="3200 × 1800">
+<img src="../thumbs/Pans.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Соляные бассейны">
+<span><em>44</em>Соляные бассейны</span></a>
+<a href="../#view=Pans" class="pin" aria-label="Соляные бассейны на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Kairos.webp" data-key="Kairos" data-place="../#view=Kairos" data-size="3200 × 1800">
 <img src="../thumbs/Kairos.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Каналы Тира">
-<span><em>18</em>Каналы Тира</span></a>
+<span><em>45</em>Каналы Тира</span></a>
 <a href="../#view=Kairos" class="pin" aria-label="Каналы Тира на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Wheel.webp" data-key="Wheel" data-place="../#view=Wheel" data-size="3200 × 1800">
+<img src="../thumbs/Wheel.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Водяное колесо">
+<span><em>46</em>Водяное колесо</span></a>
+<a href="../#view=Wheel" class="pin" aria-label="Водяное колесо на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Cistern.webp" data-key="Cistern" data-place="../#view=Cistern" data-size="3200 × 1800">
+<img src="../thumbs/Cistern.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Распределение воды">
+<span><em>47</em>Распределение воды</span></a>
+<a href="../#view=Cistern" class="pin" aria-label="Распределение воды на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Каирос</h2><div class="grid n9">
 <article>
 <a class="shot" href="../images/KaraZar.webp" data-key="KaraZar" data-place="../#view=KaraZar" data-size="3200 × 1800">
 <img src="../thumbs/KaraZar.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Кара-Зар">
-<span><em>19</em>Кара-Зар</span></a>
+<span><em>48</em>Кара-Зар</span></a>
 <a href="../#view=KaraZar" class="pin" aria-label="Кара-Зар на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Flame.webp" data-key="Flame" data-place="../#view=Flame" data-size="3200 × 1800">
+<img src="../thumbs/Flame.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Чаша Пепельного Храма">
+<span><em>49</em>Чаша Пепельного Храма</span></a>
+<a href="../#view=Flame" class="pin" aria-label="Чаша Пепельного Храма на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/EastWatch.webp" data-key="EastWatch" data-place="../#view=EastWatch" data-size="3200 × 1800">
+<img src="../thumbs/EastWatch.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Восточная застава">
+<span><em>50</em>Восточная застава</span></a>
+<a href="../#view=EastWatch" class="pin" aria-label="Восточная застава на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Portage.webp" data-key="Portage" data-place="../#view=Portage" data-size="3200 × 1800">
+<img src="../thumbs/Portage.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Волок">
+<span><em>51</em>Волок</span></a>
+<a href="../#view=Portage" class="pin" aria-label="Волок на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Post.webp" data-key="Post" data-place="../#view=Post" data-size="3200 × 1800">
 <img src="../thumbs/Post.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Руины храма Наджи">
-<span><em>20</em>Руины храма Наджи</span></a>
+<span><em>52</em>Руины храма Наджи</span></a>
 <a href="../#view=Post" class="pin" aria-label="Руины храма Наджи на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Canyon.webp" data-key="Canyon" data-place="../#view=Canyon" data-size="3200 × 1800">
+<img src="../thumbs/Canyon.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Поселение проводников">
+<span><em>53</em>Поселение проводников</span></a>
+<a href="../#view=Canyon" class="pin" aria-label="Поселение проводников на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/RedRocks.webp" data-key="RedRocks" data-place="../#view=RedRocks" data-size="3200 × 1800">
+<img src="../thumbs/RedRocks.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Красные ущелья">
+<span><em>54</em>Красные ущелья</span></a>
+<a href="../#view=RedRocks" class="pin" aria-label="Красные ущелья на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Fork.webp" data-key="Fork" data-place="../#view=Fork" data-size="3200 × 1800">
 <img src="../thumbs/Fork.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Караванный двор">
-<span><em>21</em>Караванный двор</span></a>
+<span><em>55</em>Караванный двор</span></a>
 <a href="../#view=Fork" class="pin" aria-label="Караванный двор на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Orchard.webp" data-key="Orchard" data-place="../#view=Orchard" data-size="3200 × 1800">
+<img src="../thumbs/Orchard.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Финиковые пальмы">
+<span><em>56</em>Финиковые пальмы</span></a>
+<a href="../#view=Orchard" class="pin" aria-label="Финиковые пальмы на карте" title="Показать на карте">↗</a></article>
 </div></section>
-<section class="set"><h2>Южные порты</h2><div class="grid n4">
-<article>
-<a class="shot" href="../images/South.webp" data-key="South" data-place="../#view=Manorpas" data-size="3200 × 1800">
-<img src="../thumbs/South.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Манорпас">
-<span><em>22</em>Манорпас</span></a>
-<a href="../#view=Manorpas" class="pin" aria-label="Манорпас на карте" title="Показать на карте">↗</a></article>
-<article>
-<a class="shot" href="../images/Docks.webp" data-key="Docks" data-place="../#view=Docks" data-size="3200 × 1800">
-<img src="../thumbs/Docks.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Пристань Манорпаса">
-<span><em>23</em>Пристань Манорпаса</span></a>
-<a href="../#view=Docks" class="pin" aria-label="Пристань Манорпаса на карте" title="Показать на карте">↗</a></article>
+<section class="set"><h2>Причалы и верфи</h2><div class="grid n6">
 <article>
 <a class="shot" href="../images/Azhar.webp" data-key="Azhar" data-place="../#view=Azhar" data-size="3200 × 1800">
 <img src="../thumbs/Azhar.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Азхар">
-<span><em>24</em>Азхар</span></a>
+<span><em>57</em>Азхар</span></a>
 <a href="../#view=Azhar" class="pin" aria-label="Азхар на карте" title="Показать на карте">↗</a></article>
 <article>
-<a class="shot" href="../images/Voyage.webp" data-key="Voyage" data-place="../#view=Voyage" data-size="3200 × 1800">
-<img src="../thumbs/Voyage.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="В открытом море">
-<span><em>25</em>В открытом море</span></a>
-<a href="../#view=Voyage" class="pin" aria-label="В открытом море на карте" title="Показать на карте">↗</a></article>
+<a class="shot" href="../images/Dome.webp" data-key="Dome" data-place="../#view=Dome" data-size="3200 × 1800">
+<img src="../thumbs/Dome.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Купол Азхара">
+<span><em>58</em>Купол Азхара</span></a>
+<a href="../#view=Dome" class="pin" aria-label="Купол Азхара на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Glass.webp" data-key="Glass" data-place="../#view=Glass" data-size="3200 × 1800">
+<img src="../thumbs/Glass.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Цветное стекло">
+<span><em>59</em>Цветное стекло</span></a>
+<a href="../#view=Glass" class="pin" aria-label="Цветное стекло на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Merchant.webp" data-key="Merchant" data-place="../#view=Merchant" data-size="3200 × 1800">
+<img src="../thumbs/Merchant.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Торговое судно">
+<span><em>60</em>Торговое судно</span></a>
+<a href="../#view=Merchant" class="pin" aria-label="Торговое судно на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Delta.webp" data-key="Delta" data-place="../#view=Delta" data-size="3200 × 1800">
+<img src="../thumbs/Delta.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Три Рукава">
+<span><em>61</em>Три Рукава</span></a>
+<a href="../#view=Delta" class="pin" aria-label="Три Рукава на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Crane.webp" data-key="Crane" data-place="../#view=Crane" data-size="3200 × 1800">
+<img src="../thumbs/Crane.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Погрузка зерна">
+<span><em>62</em>Погрузка зерна</span></a>
+<a href="../#view=Crane" class="pin" aria-label="Погрузка зерна на карте" title="Показать на карте">↗</a></article>
 </div></section>
-<section class="set"><h2>Центр мира</h2><div class="grid n2">
+<section class="set"><h2>Южный проход</h2><div class="grid n8">
+<article>
+<a class="shot" href="../images/South.webp" data-key="South" data-place="../#view=Manorpas" data-size="3200 × 1800">
+<img src="../thumbs/South.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Манорпас">
+<span><em>63</em>Манорпас</span></a>
+<a href="../#view=Manorpas" class="pin" aria-label="Манорпас на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Guild.webp" data-key="Guild" data-place="../#view=Guild" data-size="3200 × 1800">
+<img src="../thumbs/Guild.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Торговый дом">
+<span><em>64</em>Торговый дом</span></a>
+<a href="../#view=Guild" class="pin" aria-label="Торговый дом на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Scales.webp" data-key="Scales" data-place="../#view=Scales" data-size="3200 × 1800">
+<img src="../thumbs/Scales.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Городские весы">
+<span><em>65</em>Городские весы</span></a>
+<a href="../#view=Scales" class="pin" aria-label="Городские весы на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Docks.webp" data-key="Docks" data-place="../#view=Docks" data-size="3200 × 1800">
+<img src="../thumbs/Docks.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Пристань Манорпаса">
+<span><em>66</em>Пристань Манорпаса</span></a>
+<a href="../#view=Docks" class="pin" aria-label="Пристань Манорпаса на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Quay.webp" data-key="Quay" data-place="../#view=Quay" data-size="3200 × 1800">
+<img src="../thumbs/Quay.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Снасти и грузы">
+<span><em>67</em>Снасти и грузы</span></a>
+<a href="../#view=Quay" class="pin" aria-label="Снасти и грузы на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Slipway.webp" data-key="Slipway" data-place="../#view=Slipway" data-size="3200 × 1800">
+<img src="../thumbs/Slipway.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Рыбацкий спуск">
+<span><em>68</em>Рыбацкий спуск</span></a>
+<a href="../#view=Slipway" class="pin" aria-label="Рыбацкий спуск на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Fisher.webp" data-key="Fisher" data-place="../#view=Fisher" data-size="3200 × 1800">
+<img src="../thumbs/Fisher.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Озёрный лов">
+<span><em>69</em>Озёрный лов</span></a>
+<a href="../#view=Fisher" class="pin" aria-label="Озёрный лов на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Voyage.webp" data-key="Voyage" data-place="../#view=Voyage" data-size="3200 × 1800">
+<img src="../thumbs/Voyage.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Косой парус">
+<span><em>70</em>Косой парус</span></a>
+<a href="../#view=Voyage" class="pin" aria-label="Косой парус на карте" title="Показать на карте">↗</a></article>
+</div></section>
+<section class="set"><h2>Центр мира</h2><div class="grid n6">
 <article>
 <a class="shot" href="../images/Center.webp" data-key="Center" data-place="../#view=Center" data-size="3200 × 1800">
 <img src="../thumbs/Center.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Два кольца">
-<span><em>26</em>Два кольца</span></a>
+<span><em>71</em>Два кольца</span></a>
 <a href="../#view=Center" class="pin" aria-label="Два кольца на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Causeway.webp" data-key="Causeway" data-place="../#view=Causeway" data-size="3200 × 1800">
+<img src="../thumbs/Causeway.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Столбы старой дороги">
+<span><em>72</em>Столбы старой дороги</span></a>
+<a href="../#view=Causeway" class="pin" aria-label="Столбы старой дороги на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Blossom.webp" data-key="Blossom" data-place="../#view=Blossom" data-size="3200 × 1800">
+<img src="../thumbs/Blossom.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Цветущий лес">
+<span><em>73</em>Цветущий лес</span></a>
+<a href="../#view=Blossom" class="pin" aria-label="Цветущий лес на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Tomb.webp" data-key="Tomb" data-place="../#view=Tomb" data-size="3200 × 1800">
 <img src="../thumbs/Tomb.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Гробница Героев">
-<span><em>27</em>Гробница Героев</span></a>
+<span><em>74</em>Гробница Героев</span></a>
 <a href="../#view=Tomb" class="pin" aria-label="Гробница Героев на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Vault.webp" data-key="Vault" data-place="../#view=Vault" data-size="3200 × 1800">
+<img src="../thumbs/Vault.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Белый свод">
+<span><em>75</em>Белый свод</span></a>
+<a href="../#view=Vault" class="pin" aria-label="Белый свод на карте" title="Показать на карте">↗</a></article>
+<article>
+<a class="shot" href="../images/Crown.webp" data-key="Crown" data-place="../#view=Crown" data-size="3200 × 1800">
+<img src="../thumbs/Crown.webp" width="3200" height="1800" loading="lazy" decoding="async" alt="Два полукольца">
+<span><em>76</em>Два полукольца</span></a>
+<a href="../#view=Crown" class="pin" aria-label="Два полукольца на карте" title="Показать на карте">↗</a></article>
 </div></section>
 <section class="set"><h2>Дальние земли</h2><div class="grid n5">
 <article>
 <a class="shot" href="../images/Meret.webp" data-key="Meret" data-place="../#place=Meret" data-size="2048 × 2048">
 <img src="../thumbs/Meret.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Мерет">
-<span><em>28</em>Мерет</span></a>
+<span><em>77</em>Мерет</span></a>
 <a href="../#place=Meret" class="pin" aria-label="Мерет на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Olna.webp" data-key="Olna" data-place="../#place=Olna" data-size="2048 × 2048">
 <img src="../thumbs/Olna.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Олна">
-<span><em>29</em>Олна</span></a>
+<span><em>78</em>Олна</span></a>
 <a href="../#place=Olna" class="pin" aria-label="Олна на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Saor.webp" data-key="Saor" data-place="../#place=Saor" data-size="2048 × 2048">
 <img src="../thumbs/Saor.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Саор">
-<span><em>30</em>Саор</span></a>
+<span><em>79</em>Саор</span></a>
 <a href="../#place=Saor" class="pin" aria-label="Саор на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Taren.webp" data-key="Taren" data-place="../#place=Taren" data-size="2048 × 2048">
 <img src="../thumbs/Taren.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Тарен">
-<span><em>31</em>Тарен</span></a>
+<span><em>80</em>Тарен</span></a>
 <a href="../#place=Taren" class="pin" aria-label="Тарен на карте" title="Показать на карте">↗</a></article>
 <article>
 <a class="shot" href="../images/Ice.webp" data-key="Ice" data-place="../#place=Drift" data-size="2048 × 2048">
 <img src="../thumbs/Ice.webp" width="2048" height="2048" loading="lazy" decoding="async" alt="Плавучие льды">
-<span><em>32</em>Плавучие льды</span></a>
+<span><em>81</em>Плавучие льды</span></a>
 <a href="../#place=Drift" class="pin" aria-label="Плавучие льды на карте" title="Показать на карте">↗</a></article>
 </div></section>
 <section class="cover" id="orbit">
