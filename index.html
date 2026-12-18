@@ -1425,6 +1425,25 @@ body.reading #atlas {
 #bottom {
   bottom: max(var(--pad), env(safe-area-inset-bottom));
 }
+#atlas:not(.regional) #ambient,
+#ambient[aria-pressed='true'] .play,
+#ambient[aria-pressed='false'] .stop {
+  display: none;
+}
+#ambient .stop {
+  stroke-width: 3.15;
+}
+#ambient .play {
+  fill: currentColor;
+}
+@container (max-height: 430px) {
+  .regional #controls {
+    gap: 5px;
+  }
+  .regional #controls .icon {
+    height: 35px;
+  }
+}
 #loading progress {
   width: min(225px, 60vw);
   height: 4px;
@@ -1595,6 +1614,9 @@ body.reading #atlas {
       <svg viewBox="0 0 24 24"><path stroke="none" fill="currentColor" d="M12 1 17.4 15 12 12 6.6 15z"/><path d="M6.6 15 12 23l5.4-8" opacity=".5"/></svg>
     </button>
     <div class="scale">
+      <button class="icon" id="ambient" aria-pressed="false" aria-label="Анимация карты" title="Анимация карты">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path class="stop" d="M8 5v14M16 5v14"/><path class="play" d="M6 4 19 12 6 20Z"/></svg>
+      </button>
       <button class="icon" id="plus" aria-label="Приблизить" title="Приблизить"><svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg></button>
       <button class="icon" id="minus" aria-label="Отдалить" title="Отдалить"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
       <button class="icon" id="home" aria-label="Общий вид" title="Общий вид · Home"><svg viewBox="0 0 24 24"><path d="M9 5H4v5m11-5h5v5M4 14v5h5m11-5v5h-5"/><circle cx="12" cy="12" r="2.5"/></svg></button>
@@ -1982,7 +2004,7 @@ function repaint() {
     draw();
   });
 }
-function draw() {
+function draw(background = false) {
   const data = scene();
   if (!view || !data.vao) return;
   const [az, alt, x, y, z, h] = view;
@@ -1990,7 +2012,7 @@ function draw() {
   const { eye, up, right } = basis;
   const focus = [x, y, z];
   const w = h * aspect;
-  if(mode) relief.present(basis,focus,w,h); else {
+  if(mode) {relief.present(basis,focus,w,h,seaTime); scheduleSea(); if(background)return;} else {
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.useProgram(main.obj);
@@ -2413,7 +2435,7 @@ function unavailable(message) {
   document.body.classList.add('book-only');
   $('loading').lastElementChild.textContent = message;
 }
-const regionalArt = {"vertex":"layout(location=0) in vec3 position;\nlayout(location=1) in vec3 pigment;\nlayout(location=2) in float material;\nlayout(location=3) in vec3 direction;\nlayout(location=4) in float shelter;\nlayout(location=5) in vec2 profile;\nlayout(location=6) in vec4 placement;\nlayout(location=7) in vec3 size;\nlayout(location=8) in vec3 tint;\n\nuniform mat4 viewProjection;\nuniform mat4 sunlight;\nout vec3 world;\nout vec3 lookup;\nout vec3 ink;\nout vec3 smoothNormal;\nout vec3 detail;\nflat out int finish;\n\nvoid main(){\n    world = position;\n    ink = pigment;\n    finish = int(material + .5);\n    smoothNormal = direction;\n    detail = vec3(profile / vec2(1024., 128.), shelter);\n    if(size.x > .0){\n        float c = cos(placement.w), s = sin(placement.w);\n        mat2 turn = mat2(c,s,-s,c);\n        world *= size;\n        world.xy = turn * world.xy;\n        world += placement.xyz;\n        ink *= tint * (255. / 128.);\n        smoothNormal /= size;\n        smoothNormal.xy = turn * smoothNormal.xy;\n        smoothNormal /= max(.00001, length(smoothNormal));\n        if(finish == 9 || finish == 21)\n            detail.z *= .63 + .37 * smoothstep(.12, .88, position.z);\n        if(finish == 16 || finish == 23)\n            detail.z *= .41 + .59 * smoothstep(-.11, .78, position.z);\n    }\n    lookup = (sunlight * vec4(world,1.)).xyz * .5 + .5;\n    gl_Position = viewProjection * vec4(world,1.);\n}\n","pixel":"in vec3 world;\nin vec3 lookup;\nin vec3 ink;\nin vec3 smoothNormal;\nin vec3 detail;\nflat in int finish;\nuniform vec3 eye;\nuniform vec3 sun;\nuniform sampler2DShadow shade;\nuniform sampler2DArray _SurfaceColors;\nuniform sampler2DArray _SurfaceRelief;\nuniform float footprint;\nuniform float span;\nlayout(location=0) out vec4 pixel;\n\nfloat sat(float v){\n    return clamp(v,0.,1.);\n}\n\nfloat hash21(vec2 p){\n    vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));\n    a+=dot(a,a.yzx+33.33);\n    return fract((a.x+a.y)*a.z);\n}\n\nfloat grain(vec2 p){\n    vec2 cell=floor(p),f=fract(p);\n    f=f*f*(3.-2.*f);\n    return mix(mix(hash21(cell),hash21(cell+vec2(1,0)),f.x),\n               mix(hash21(cell+vec2(0,1)),hash21(cell+vec2(1,1)),f.x),f.y);\n}\n\nfloat visibility(float light){\n    if(any(lessThan(lookup.xy,vec2(.001))) || any(greaterThan(lookup.xy,vec2(.999))))\n        return 1.;\n    float bias=footprint*(.417+1.227*(1.-light))/768.+.00000032;\n    vec3 p=lookup-vec3(0,0,bias);\n    vec2 stepSize=1.36/vec2(textureSize(shade,0));\n    float v=texture(shade,p)*.2;\n    for(int i=0;i<8;++i){\n        float turn=float(i)*2.39996;\n        vec2 shift=vec2(cos(turn),sin(turn))*sqrt(float(i+1)*.125);\n        v+=texture(shade,p+vec3(stepSize*shift,0))*.1;\n    }\n    return v;\n}\n\nvec3 meanColor(int id){\n    if(id==0) return vec3(.121,.22,.026);\n    if(id==1) return vec3(.311,.262,.148);\n    if(id==2) return vec3(.513,.486,.45);\n    if(id==3) return vec3(.328,.218,.163);\n    if(id==4) return vec3(.275,.203,.095);\n    if(id==5) return vec3(.195,.182,.135);\n    if(id==6) return vec3(.29,.23,.114);\n    if(id==7) return vec3(.071,.076,.072);\n    if(id==8) return vec3(.87,.87,.87);\n    return vec3(.34,.318,.117);\n}\n\nvec3 finishSurface(vec3 c, inout vec3 n, int id, float size, float amount){\n    vec3 u=vec3(1,0,0), v=vec3(0,1,0);\n    if(abs(n.z)<max(abs(n.x),abs(n.y)) || (id==7 && abs(n.z)<.93)){\n        u=abs(n.x)>abs(n.y)?vec3(0,1,0):vec3(1,0,0);\n        v=vec3(0,0,1);\n    }\n    if(id==7 && length(n.xy)>.092){\n        u=normalize(vec3(n.y,-n.x,0));\n        v=normalize(cross(u,n));\n    }\n    vec2 uv=vec2(dot(world,u),dot(world,v))/size;\n    vec3 at=vec3(uv,float(id));\n    vec3 a=texture(_SurfaceColors,at).rgb;\n    vec4 b=texture(_SurfaceRelief,at);\n    vec3 avg=meanColor(id);\n    vec3 lum=vec3(.24,.66,.10);\n    vec3 ratio=mix(a/avg,vec3(dot(a,lum)/dot(avg,lum)),.727);\n    vec2 slope=(b.rg*2.-1.)*amount;\n    if(id==7){\n        vec2 tiles=uv*vec2(5.1,5.5);\n        tiles.x+=.5*mod(floor(tiles.y),2.);\n        vec2 cell=fract(tiles);\n        float overlap=smoothstep(.036,.116,cell.y)*smoothstep(.016,.14,cell.x);\n        float read=1.-smoothstep(.14,.97,max(fwidth(tiles.x),fwidth(tiles.y)));\n        c*=mix(1.,.461+.409*overlap+.246*hash21(floor(tiles))+.098*cell.y,read);\n        slope.y+=read*(.149-.38*cell.y);\n    }\n    n=normalize(n+u*slope.x+v*slope.y);\n    return c*mix(vec3(1),clamp(ratio,vec3(.168),vec3(2.371)),min(.978,amount));\n}\n\nfloat leaves(vec2 p){\n    vec2 q=fract(p)-.5,base=floor(p);\n    float a=hash21(base);\n    float s=sin(a*6.283185),c=cos(a*6.283185);\n    vec2 uv=mat2(c,s,-s,c)*q*.928+.5;\n    float cell=floor(a*9.);\n    uv=(uv+vec2(mod(cell,3.),floor(cell/3.)))/3.;\n    vec2 dx=dFdx(p)/3.,dy=dFdy(p)/3.;\n    vec4 leaf=textureGrad(_SurfaceRelief,vec3(uv,10.),dx,dy);\n    float silhouette=leaf.b*(1.-smoothstep(.39,.5,max(abs(q.x),abs(q.y))));\n    return silhouette*(.77+leaf.r*.37+leaf.g*.42+a*.57);\n}\n\nfloat lace(vec2 p){\n    vec2 tile=floor(p);\n    vec2 f=fract(p);\n    float d=.99,e=.99;\n    for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){\n        vec2 k=vec2(i,j);\n        vec2 delta=k+.18+.64*vec2(hash21(tile+k),hash21(tile+k+3.1))-f;\n        float dist=dot(delta,delta);\n        e=min(max(d,dist),e);\n        d=min(d,dist);\n    }\n    return 1.-smoothstep(.014,.083,e-d);\n}\n\nvec3 coast(vec3 c, inout vec3 n, float lit){\n    bool sea=finish==1;\n    vec2 p=world.xy;\n    vec2 turn=sea?p*vec2(1.76,4.97):vec2(detail.x*4.128,detail.y*3.41);\n    float curl=grain(turn*.79);\n    float layer=grain(turn*2.47+curl*1.23);\n    vec2 current=vec2(curl,layer)-.5;\n    vec2 b=texture(_SurfaceRelief,vec3(turn*.268+current*.064,5.)).rg-.5;\n    vec2 ripple=texture(_SurfaceRelief,vec3(p*vec2(2.3,4.957)+b*.068,1.)).rg-.5;\n    n=normalize(n+vec3(current*.298+b*.41+ripple*1.36,0));\n    float spec=pow(sat(dot(n,normalize(sun+eye))),67.);\n    float sky=pow(1.-sat(dot(eye,n)),3.);\n    vec3 color=c*vec3(1.,.916,.924)*(.75+layer*.394+curl*.12);\n    float width=1.-smoothstep(4.,65.,span);\n    float silver=smoothstep(.65,.943,layer+ripple.x*.936);\n    color+=vec3(.27,.56,.75)*(.038+.53*sky)+vec3(.86,.925,1)*spec*.52*lit;\n    color+=vec3(.19,.29,.31)*silver*(.021+(sea?.18:.34)*width);\n    float fringe=sea?max(.0,-detail.x):(.995-abs(detail.x))*.614;\n    float wash=fringe+.102*(curl-.471)+.038*(layer-.5);\n    float rim=1.-smoothstep(.016,sea?.129:.069,wash);\n    float line=1.-smoothstep(.027,.097,abs(wash-.221));\n    float crest=smoothstep(.679,.908,.57*layer+.43*curl)*(1.-.902*smoothstep(25.,122.,span));\n    float white=sat(rim*(.35+.7*layer)+line*crest*.641+crest*(sea?.114:.237));\n    if(width>.02 && (fringe<.27 || !sea)){\n        float bubbles=lace(turn*vec2(2.84,2.116)+current*1.5+2.16*ripple);\n        white+=bubbles*width*sat(1.-fringe*3.1)*.743;\n        if(!sea) white+=bubbles*width*silver*.454;\n    }\n    if(!sea){\n        white+=smoothstep(.364,.931,abs(detail.x))*smoothstep(.414,.815,layer)*.278;\n        color=mix(color,vec3(.046,.136,.173),.321);\n    }\n    return mix(color,vec3(.743,.914,.905),sat(white))*(.53+.47*lit);\n}\n\nvec3 reliefColor(){\n    vec3 flatDir=normalize(cross(dFdx(world),dFdy(world)));\n    vec3 n=dot(smoothNormal,smoothNormal)>.03?normalize(smoothNormal):flatDir;\n    if(dot(n,eye)<0.) n=-n;\n    if(finish==5 || finish==1 || finish==2) n.z=abs(n.z);\n    float facing=sat(dot(sun,n));\n    float lit=visibility(facing);\n    vec3 c=pow(max(.001*vec3(1),ink),vec3(2.2));\n    float ao=detail.z;\n    float nearby=1.-smoothstep(19.,72.,span);\n    float noise=grain(world.xy*.94)+grain(world.xy*4.312)*.5-.75;\n    if(finish==1 || finish==2) return coast(c,n,lit);\n    if(finish==5){\n        float turf=smoothstep(-.071,.083,ink.g-ink.r*.906);\n        float cliff=smoothstep(.239,.468,1.-n.z);\n        float wet=1.-smoothstep(.071,.462,detail.y+.11*noise);\n        vec3 grassN=n, soilN=n, rockN=n;\n        vec3 grass=finishSurface(c,grassN,0,.836,.978);\n        vec3 soil=finishSurface(c,soilN,1,.682,.967);\n        vec3 rock=finishSurface(c,rockN,5,1.476,.936);\n        grass*=vec3(.836,.959,1.465)*(.879+.372*noise);\n        soil*=vec3(.898,.901,.884)*(.96+.23*noise);\n        c=mix(mix(soil,grass,turf),rock*vec3(.72,.776,.834),cliff);\n        c=mix(c,c*vec3(.473,.594,.579),wet);\n        n=normalize(mix(mix(soilN,grassN,turf),rockN,cliff));\n        float snow=smoothstep(.63,.91,ink.b);\n        c=mix(c,pow(ink,vec3(2.2))*(.814+.18*noise),snow*.794);\n    } else if(finish==6){\n        float wear=grain(world.xy*15.1);\n        float lane=abs(abs(detail.x+.024*noise)-.445);\n        float rut=(1.-smoothstep(.027,.125,lane))*nearby;\n        float edge=smoothstep(.429,.98,abs(detail.x)+noise*.145);\n        c=finishSurface(c,n,1,.492,1.);\n        c*=vec3(1.,.906,.835)*(1.04+noise*.287+wear*.173-rut*.32);\n        c=mix(c,c*vec3(.674,.829,.748),edge*.726);\n        c*=mix(.733,1.117,smoothstep(.14,.913,wear));\n    } else if(finish==7){\n        c=finishSurface(c,n,9,.364,.92);\n        c*=.928+.13*noise+.085*sin(detail.x*97.);\n    } else if(finish==9 || finish==21){\n        float shade1=leaves((world.xy+vec2(.714,-.568)*world.z)*10.);\n        float shade2=leaves((world.yz+vec2(-.281,.425)*world.x)*18.);\n        float var=.805+(.226*shade1+.219*shade2)*nearby+.177*noise;\n        float green=smoothstep(-.067,.174,ink.g-ink.r);\n        c*=mix(vec3(.929,.921,.964),vec3(.713,.808,1.071),green)*var;\n        n=normalize(n+vec3(-.12,.106,.675));\n    } else if(finish==16 || finish==23){\n        n=normalize(n+vec3(0,0,1.286));\n        c*=vec3(.859,.876,1.048);\n    } else if(finish==4 || finish==20){\n        c*=finish==4?.681:1.169;\n    } else if(finish==22){\n        c*=.863+.31*grain(vec2(world.x*151.,world.z*4.767));\n        c+=vec3(.059,.119,.131);\n    } else if(finish==18){\n        return c*vec3(1.67,1.318,.767)+vec3(.43,.054,0.);\n    } else {\n        int id=finish==10 ? 3 : finish==11 ? 4 : finish==12 ? 6 : finish==13 ? 7 :\n               finish==14 ? 8 : finish==8 ? 5 : 2;\n        float scale=id==3?.37:id==4?.47:id==5?.741:id==6?.637:id==7?.39:id==8?.121:.82;\n        float amount=id==2?.751:id==6?.876:.923;\n        c=finishSurface(c,n,id,scale,amount);\n        if(finish==12 || finish==0 || finish==19) c*=vec3(.853,.874,.919);\n        if(finish==0 || finish==19){\n            vec3 other=n;\n            vec3 joints=finishSurface(c,other,6,.481,.624);\n            c=mix(c,joints,.492)*(.922+.158*noise);\n            n=normalize(mix(n,other,.488));\n        }\n        if(finish==13) c=mix(c,vec3(dot(c,vec3(.283,.642,.075))),.26)*vec3(.793,.876,.947);\n    }\n    float key=sat(dot(n,sun));\n    vec3 hemi=mix(vec3(.086,.123,.172),vec3(.326,.397,.536),sat(.511+.489*n.z));\n    vec3 fill=vec3(.107,.141,.16)*sat(dot(n,vec3(.28,.71,.245)));\n    vec3 beam=vec3(1.046,.936,.798)*key*lit;\n    vec3 result=c*(hemi*ao+fill*ao+beam*(.53+.47*ao));\n    if(finish==3 || finish==15){\n        float gloss=pow(sat(dot(n,normalize(eye+sun))),23.);\n        result+=vec3(1,.826,.516)*(.048+.744*gloss)*lit;\n    }\n    if(finish==17) result+=vec3(.245,.089,.021);\n    return result;\n}\n\nvoid main(){\n    vec3 radiance=reliefColor();\n    vec3 mapped=pow(max(radiance,vec3(.000001)),vec3(.455));\n    mapped=mapped*.974+vec3(.014,.022,.04);\n    mapped=mix(mapped,vec3(1.),sat(max(mapped.r,max(mapped.g,mapped.b))-1.)*.38);\n    float fade=max(smoothstep(112.,138.7,abs(world.x)),smoothstep(75.,94.6,abs(world.y)));\n    mapped=mix(mapped,vec3(.03137,.09804,.19216),fade);\n    pixel=vec4(clamp(mapped,0.,1.),1.);\n}\n","finish":"in vec2 uv;\nuniform sampler2D scene;\nuniform sampler2D distanceMap;\nuniform float planeScale;\nuniform float depthSpan;\nlayout(location=0) out vec4 pixel;\n\nfloat slope(float a,float b){\n    return abs(a)<abs(b)?a:-b;\n}\n\nfloat contact(vec2 stepSize,float z){\n    float ratio=depthSpan/planeScale;\n    vec2 dx=vec2(stepSize.x,0);\n    vec2 dy=vec2(0,stepSize.y);\n    vec2 grad=vec2(slope(z-texture(distanceMap,uv+dx).r,z-texture(distanceMap,uv-dx).r),\n                   slope(z-texture(distanceMap,uv+dy).r,z-texture(distanceMap,uv-dy).r))*ratio;\n    vec3 normal=normalize(vec3(-grad,1.));\n    float spread=clamp(.464/planeScale,8.,64.);\n    vec2 axis=vec2(.89,.456);\n    float total=0.;\n    for(int i=0;i<24;++i){\n        float u=(float(i)+.75)/24.;\n        vec2 q=round(axis*(1.31+u*u*spread));\n        vec3 delta=vec3(q,(z-texture(distanceMap,uv+q*stepSize).r)*ratio);\n        float magnitude=length(delta);\n        float angle=max(0.,dot(delta,normal)/max(magnitude,.001)-.106);\n        float shadow=(1.-smoothstep(.178*spread,spread*2.06,magnitude));\n        total+=angle*shadow;\n        axis=mat2(-.7373689,.6754903,-.6754903,-.7373689)*axis;\n    }\n    return clamp(total*.124,0.,.746);\n}\n\nvoid main(){\n    vec2 stepSize=1./vec2(textureSize(scene,0));\n    float z=texture(distanceMap,uv).r;\n    vec3 base=texture(scene,uv).rgb;\n    float occ=contact(stepSize,z);\n    vec3 shade=base*(vec3(1)-occ*vec3(.798,.753,.639));\n    float luma=dot(shade,vec3(.254,.629,.117));\n    shade=mix(vec3(luma),shade,.943);\n    vec3 grade=shade*(1.+.078*(1.-luma))-.022;\n    grade=mix(grade,vec3(.109,.144,.181),.157*(1.-smoothstep(.126,.426,luma)));\n    grade+=vec3(.015,.012,.004)*smoothstep(.42,.78,luma);\n    pixel=vec4(clamp(grade,0.,1.),1.);\n}\n","viewport":"out vec2 uv;\nvoid main(){\n    uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);\n    gl_Position=vec4(uv*2.-1.,0.,1.);\n}\n","anchors":[{"id":"Tomb","kind":"major","position":[0,0,2.5],"rise":3.94,"view":[14,29,23]},{"id":"Helianor","kind":"major","position":[-63,-14,1.42],"rise":3.49,"view":[-23,28,24]},{"id":"KaraZar","kind":"major","position":[55,8,2.22],"rise":2.75,"view":[19,34,24]},{"id":"Manorpas","kind":"major","position":[-4,-41.8,0.87],"rise":0.92,"view":[9,37,18.3]},{"id":"Brinnholm","kind":"major","position":[-48,41.7,0.97],"rise":0.38,"view":[161,39,20.7]},{"id":"Azhar","kind":"major","position":[76.4,-31.4,1.02],"rise":0.83,"view":[56,39,18.7]},{"id":"Delta","kind":"site","position":[-62.5,-44.8,0.73],"rise":0.48,"view":[13,42,16]},{"id":"Barracks","kind":"site","position":[-49,7,3.2],"rise":1.28,"view":[22,34,13]},{"id":"EastWatch","kind":"site","position":[37.6,-4.6,1.8],"rise":1.27,"view":[151,39,11]},{"id":"WestWatch","kind":"site","position":[-37,5.8,1.74],"rise":1.27,"view":[23,39,11]},{"id":"Ouroboros","kind":"site","position":[-75,23,2.88],"rise":0.72,"view":[26,43,9.7]},{"id":"AshRuins","kind":"site","position":[44.2,-3.5,1.96],"rise":0.51,"view":[155,52,10]},{"id":"PassWest","kind":"site","position":[-7,40,4.7],"rise":1.13,"view":[147,44,12.4]},{"id":"PassEast","kind":"site","position":[6.7,39.7,4.75],"rise":1.21,"view":[38,45,12.9]},{"id":"SaltWells","kind":"site","position":[44,32,2.45],"rise":0.82,"view":[20,41,10]},{"id":"Fork","kind":"site","position":[51.5,-29,1.91],"rise":0.88,"view":[-12,44,9.3]},{"id":"Canyon","kind":"site","position":[58.5,-13,2.2],"rise":1.02,"view":[146,49,10.7]},{"id":"Camp","kind":"major","position":[-17,-40,1.03],"rise":0.24,"view":[11,41,8.3]},{"id":"WestPort","kind":"site","position":[-86.5,-16,1.3],"rise":0.39,"view":[-62,43,15]},{"id":"Cove","kind":"site","position":[-93,10.3,1.17],"rise":0.39,"view":[-60,42,15.5]},{"id":"HighGate","kind":"site","position":[69.5,44.5,6.45],"rise":0.76,"view":[-38,44,10.3]},{"id":"Valaris","kind":"realm","position":[-71,14,2.27],"rise":0,"view":[5,57,120]},{"id":"Kairos","kind":"realm","position":[67,-12,6.1],"rise":0,"view":[1,56,118]},{"id":"NorthBasin","kind":"basin","position":[2,29,0],"rise":0,"view":[3,60,86]},{"id":"SouthBasin","kind":"basin","position":[0,-29.5,0],"rise":0,"view":[4,62,82]},{"id":"Erna","kind":"feature","position":[-70,-13,0.8],"rise":0,"view":[-7,54,72]},{"id":"Tir","kind":"feature","position":[51,15.2,1.64],"rise":0,"view":[1,52,50]},{"id":"WhiteRange","kind":"feature","position":[74,32,9.03],"rise":0,"view":[-19,47,75]},{"id":"SaltSteppe","kind":"feature","position":[36,37,1.63],"rise":0,"view":[1,52,50]},{"id":"KingsRoad","kind":"feature","position":[-41,-35,1.62],"rise":0,"view":[3,54,84]},{"id":"Melovka","kind":"feature","position":[-21.53,-39.73,1.21],"rise":0,"view":[4,38,13.7]},{"id":"NorthPass","kind":"feature","position":[0,40,1.2],"rise":1.16,"view":[172,54,37]},{"id":"SouthPass","kind":"feature","position":[6,-40.4,1.68],"rise":0,"view":[4,50,55]}]};
+const regionalArt = {"vertex":"layout(location=0) in vec3 position;\nlayout(location=1) in vec3 pigment;\nlayout(location=2) in float material;\nlayout(location=3) in vec3 direction;\nlayout(location=4) in float shelter;\nlayout(location=5) in vec2 profile;\nlayout(location=6) in vec4 placement;\nlayout(location=7) in vec3 size;\nlayout(location=8) in vec3 tint;\n\nuniform mat4 viewProjection;\nuniform mat4 sunlight;\nuniform float phase;\nuniform float span;\nout vec3 world;\nout vec3 live;\nout vec3 lookup;\nout vec3 ink;\nout vec3 smoothNormal;\nout vec3 detail;\nflat out int finish;\n\nmat2 turn(float angle){\n    float c=cos(angle),s=sin(angle);\n    return mat2(c,s,-s,c);\n}\n\nfloat wind(vec2 p){\n    float t=phase*14.-dot(p,vec2(1.91,-.736));\n    return sin(t)+.49*sin(phase*27.-dot(p,vec2(3.58,-1.05)))+.217*sin(phase*51.-p.x*8.331);\n}\n\nvec3 trail(float age,float id,float radius){\n    float lane=fract(id*67./239.);\n    float u=.94-4.47*age;\n    float arc=min(u,0.)/radius;\n    float width=.028+min(1.,age*8.)*(.181+.108*lane)+age*(.96+.59*lane);\n    if(mod(id,5.)>=3.) width*=.28+.51*lane;\n    float v=sign(id)*width;\n    return vec3(sin(arc)*(radius-v)+max(0.,u),radius-cos(arc)*(radius-v),arc);\n}\n\nvec3 vessel(vec3 p,float seed){\n    float radius=detail.x;\n    float bearing=phase*sign(radius);\n    float a=phase*12.+seed;\n    float b=phase*17.-1.86*seed;\n    if(finish==4){\n        float id=detail.y;\n        float start=fract(id*37./251.);\n        float age=fract(start+phase*(8.+mod(id,3.))/6.28318531);\n        vec3 prev=trail(start,id,radius);\n        vec3 edge=trail(age,id,radius);\n        float visible=smoothstep(0.,.063,age)*(1.-smoothstep(.317,1.,age));\n        float jitter=sin(phase*17.+id*1.27+age*7.);\n        p.xy=turn(edge.z-prev.z)*(p.xy-prev.xy)*visible+edge.xy;\n        p.xy+=vec2(.031,.087)*jitter*age;\n        p.z=.018+(p.z-.018)*visible+.009*jitter;\n        detail.y=age;\n        ink*=.885+.147*visible+.09*jitter;\n    }else{\n        if(finish==14){\n            float belly=smoothstep(.56,1.,p.z)*(1.-smoothstep(1.02,1.55,p.z));\n            p.x+=belly*max(0.,1.-abs(p.y)*2.)*.031*sin(phase*25.+.56*seed);\n            if(p.z>1.6) p.y+=.145*max(0.,-p.x-.09)*sin(phase*37.+seed+8.*p.x);\n        }\n        p.yz=turn(.037*sin(a)+.016*sin(b))*p.yz;\n        p.xz=turn(.013*cos(b)+.009*sin(a))*p.xz;\n        p.z+=.016*sin(a+.827)+.009*cos(b);\n    }\n    p.y-=radius;\n    p.xy=turn(bearing)*p.xy;\n    return p;\n}\n\nvec3 seabird(vec3 p){\n    float az=phase*6.;\n    float beat=phase*149.+placement.w*11.;\n    float glide=smoothstep(-.24,.41,sin(phase*16.+placement.w*3.39));\n    float bank=.238+.107*sin(phase*13.+placement.w);\n    float spread=abs(detail.x);\n    float wing=(.54*sin(beat)-.237*sin(beat+1.73)*spread)*glide+.079;\n    if(detail.y>.5){\n        p.yz=turn(sign(p.y)*wing)*p.yz;\n        p.z-=.261*smoothstep(.4,1.,spread)*sin(beat-1.32)*glide;\n    }\n    p.yz=turn(bank)*p.yz;\n    p.y-=13.5;\n    p.xy=turn(az)*p.xy;\n    p.z+=.938*sin(phase*12.+placement.w)+.379*sin(phase*19.+placement.w)+.057*glide*sin(beat-.954);\n    return p;\n}\n\nvoid main(){\n    world = position;\n    ink = pigment;\n    int packedId=int(material+.5);\n    finish=packedId&31;\n    int motion=packedId>>5;\n    smoothNormal = direction;\n    detail = vec3(profile / vec2(1024., 128.), shelter);\n    float nearWind=1.-smoothstep(24.,64.,span);\n    vec3 p=position;\n    float flutter=1.;\n    if(size.x > .0){\n        mat2 orient=turn(placement.w);\n        world *= size;\n        world.xy = orient * world.xy;\n        world += placement.xyz;\n        float seed=dot(placement.xy,vec2(.757,1.426));\n        if(motion==3)\n            p=vessel(p,seed);\n        if(motion==4)\n            p=seabird(p);\n        if(motion==5){\n            float age=fract((6.+floor(4.*detail.x))*phase/6.2831853+detail.x+fract(seed*.714));\n            float lift=detail.y*(1.-(1.-age)*(1.-age));\n            float angle=detail.x*78.34;\n            p*=smoothstep(0.,.08,age)*(1.-smoothstep(.64,1.,age));\n            p.xy+=.21*vec2(cos(angle),sin(angle));\n            p.x+=lift*(.259+.088*sin(angle+age*6.9)+.05*cos(seed+phase*15.));\n            p.y+=lift*.139*cos(angle*3.07+age*6.1);\n            p.z+=lift;\n        }\n        if(motion==6){\n            float h=max(0.,p.z-detail.x);\n            float jet=phase*81.+seed*.923+p.x*7.3+p.y*13.4-h*6.;\n            float flame=.968+.168*sin(jet)+.114*cos(phase*53.-h*5.+seed-p.x*11.39);\n            p.x+=h*h*(.129+.139*sin(jet)+wind(placement.xy)*.121);\n            p.y+=h*h*.103*cos(jet*2.);\n            p.z+=h*(flame-1.);\n            ink*=.915+.141*flame;\n        }\n        p*=size;\n        if(motion==1){\n            float speed=6.+floor(2.97*fract(seed*4.571));\n            float angle=phase*speed+.074*sin(phase*9.+seed)+.137*sin(phase*4.+seed);\n            float hub=detail.x*size.z;\n            p.xz=turn(angle)*(p.xz-vec2(0.,hub))+vec2(0.,hub);\n        }\n        if(motion==2) flutter=size.x;\n        p.xy=orient*p.xy;\n        p+=placement.xyz;\n        ink *= tint * (255. / 128.);\n        smoothNormal /= size;\n        smoothNormal.xy = orient * smoothNormal.xy;\n        smoothNormal /= max(.00001, length(smoothNormal));\n        if(finish==9 || finish==21 || finish==11){\n            float weight=smoothstep(.015,1.12,position.z);\n            p.xy+=vec2(1.,-.344)*(.024*nearWind*size.z*weight*wind(placement.xy));\n        }\n        if(finish == 9 || finish == 21)\n            detail.z *= .63 + .37 * smoothstep(.12, .88, position.z);\n        if(finish == 16 || finish == 23){\n            detail.z *= .41 + .59 * smoothstep(-.11, .78, position.z);\n            float flex=smoothstep(-.04,1.08,position.z);\n            p.xy+=vec2(1.,-.26)*(.135*nearWind*size.z*flex*wind(world.xy));\n        }\n    }\n    if(motion==2){\n        float u=detail.x;\n        float strength=detail.y*flutter*u;\n        float seed=3.09*world.y+world.z*1.6;\n        float ripple=phase*34.-u*7.67+seed;\n        float wave=.148*sin(ripple)+.058*sin(phase*53.-u*13.41+seed);\n        p.y+=strength*(wave+.069*wind(world.xy));\n        p.z+=strength*(.043*sin(ripple-1.226)+.021*sin(phase*19.-u*5.46+seed));\n        p.x-=strength*wave*wave*.823;\n    }\n    if(motion==7){\n        float age=fract(detail.x+phase*(28.+floor(19.*detail.x))/6.2831853);\n        p.z+=4.*detail.y*age*(1.-age)-.054;\n        p.xy+=vec2(.099*sin(detail.x*171.),-.132)*(age-.5);\n    }else if(finish==20){\n        p.z+=.009*sin(dot(p.xy,vec2(32.,14.))+phase*63.)+.006*sin(p.y*51.-phase*35.);\n    }else if(finish==22){\n        p.xy+=vec2(.0031,.0045)*sin(p.x*43.+5.8*detail.y-phase*52.);\n    }else if(finish==1){\n        float depth=smoothstep(.031,.57,-detail.x);\n        p.z+=depth*(.012*sin(dot(p.xy,vec2(1.217,2.756))-phase*13.)+.008*cos(p.y*4.517+phase*18.));\n    }\n    live=p;\n    lookup = (sunlight * vec4(live,1.)).xyz * .5 + .5;\n    gl_Position = viewProjection * vec4(live,1.);\n}\n","pixel":"in vec3 world;\nin vec3 live;\nin vec3 lookup;\nin vec3 ink;\nin vec3 smoothNormal;\nin vec3 detail;\nflat in int finish;\nuniform vec3 eye;\nuniform vec3 sun;\nuniform sampler2DShadow shade;\nuniform sampler2DArray _SurfaceColors;\nuniform sampler2DArray _SurfaceRelief;\nuniform float footprint;\nuniform float span;\nuniform float phase;\nuniform mat4 fires;\nlayout(location=0) out vec4 pixel;\n\nfloat sat(float v){\n    return clamp(v,0.,1.);\n}\n\nfloat hash21(vec2 p){\n    vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));\n    a+=dot(a,a.yzx+33.33);\n    return fract((a.x+a.y)*a.z);\n}\n\nfloat grain(vec2 p){\n    vec2 cell=floor(p),f=fract(p);\n    f=f*f*(3.-2.*f);\n    return mix(mix(hash21(cell),hash21(cell+vec2(1,0)),f.x),\n               mix(hash21(cell+vec2(0,1)),hash21(cell+vec2(1,1)),f.x),f.y);\n}\n\nfloat visibility(float light){\n    if(any(lessThan(lookup.xy,vec2(.001))) || any(greaterThan(lookup.xy,vec2(.999))))\n        return 1.;\n    float bias=footprint*(.417+1.227*(1.-light))/768.+.00000032;\n    vec3 p=lookup-vec3(0,0,bias);\n    vec2 stepSize=1.36/vec2(textureSize(shade,0));\n    float v=texture(shade,p)*.2;\n    for(int i=0;i<8;++i){\n        float turn=float(i)*2.39996;\n        vec2 shift=vec2(cos(turn),sin(turn))*sqrt(float(i+1)*.125);\n        v+=texture(shade,p+vec3(stepSize*shift,0))*.1;\n    }\n    return v;\n}\n\nvec3 meanColor(int id){\n    if(id==0) return vec3(.121,.22,.026);\n    if(id==1) return vec3(.311,.262,.148);\n    if(id==2) return vec3(.513,.486,.45);\n    if(id==3) return vec3(.328,.218,.163);\n    if(id==4) return vec3(.275,.203,.095);\n    if(id==5) return vec3(.195,.182,.135);\n    if(id==6) return vec3(.29,.23,.114);\n    if(id==7) return vec3(.071,.076,.072);\n    if(id==8) return vec3(.87,.87,.87);\n    return vec3(.34,.318,.117);\n}\n\nvec3 finishSurface(vec3 c, inout vec3 n, int id, float size, float amount){\n    vec3 u=vec3(1,0,0), v=vec3(0,1,0);\n    if(abs(n.z)<max(abs(n.x),abs(n.y)) || (id==7 && abs(n.z)<.93)){\n        u=abs(n.x)>abs(n.y)?vec3(0,1,0):vec3(1,0,0);\n        v=vec3(0,0,1);\n    }\n    if(id==7 && length(n.xy)>.092){\n        u=normalize(vec3(n.y,-n.x,0));\n        v=normalize(cross(u,n));\n    }\n    vec2 uv=vec2(dot(world,u),dot(world,v))/size;\n    vec3 at=vec3(uv,float(id));\n    vec3 a=texture(_SurfaceColors,at).rgb;\n    vec4 b=texture(_SurfaceRelief,at);\n    vec3 avg=meanColor(id);\n    vec3 lum=vec3(.24,.66,.10);\n    vec3 ratio=mix(a/avg,vec3(dot(a,lum)/dot(avg,lum)),.727);\n    vec2 slope=(b.rg*2.-1.)*amount;\n    if(id==7){\n        vec2 tiles=uv*vec2(5.1,5.5);\n        tiles.x+=.5*mod(floor(tiles.y),2.);\n        vec2 cell=fract(tiles);\n        float overlap=smoothstep(.036,.116,cell.y)*smoothstep(.016,.14,cell.x);\n        float read=1.-smoothstep(.14,.97,max(fwidth(tiles.x),fwidth(tiles.y)));\n        c*=mix(1.,.461+.409*overlap+.246*hash21(floor(tiles))+.098*cell.y,read);\n        slope.y+=read*(.149-.38*cell.y);\n    }\n    n=normalize(n+u*slope.x+v*slope.y);\n    return c*mix(vec3(1),clamp(ratio,vec3(.168),vec3(2.371)),min(.978,amount));\n}\n\nfloat leaves(vec2 p){\n    vec2 q=fract(p)-.5,base=floor(p);\n    float a=hash21(base);\n    float s=sin(a*6.283185),c=cos(a*6.283185);\n    vec2 uv=mat2(c,s,-s,c)*q*.928+.5;\n    float cell=floor(a*9.);\n    uv=(uv+vec2(mod(cell,3.),floor(cell/3.)))/3.;\n    vec2 dx=dFdx(p)/3.,dy=dFdy(p)/3.;\n    vec4 leaf=textureGrad(_SurfaceRelief,vec3(uv,10.),dx,dy);\n    float silhouette=leaf.b*(1.-smoothstep(.39,.5,max(abs(q.x),abs(q.y))));\n    return silhouette*(.77+leaf.r*.37+leaf.g*.42+a*.57);\n}\n\nfloat lace(vec2 p){\n    vec2 tile=floor(p);\n    vec2 f=fract(p);\n    float d=.99,e=.99;\n    for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){\n        vec2 k=vec2(i,j);\n        vec2 delta=k+.18+.64*vec2(hash21(tile+k),hash21(tile+k+3.1))-f;\n        float dist=dot(delta,delta);\n        e=min(max(d,dist),e);\n        d=min(d,dist);\n    }\n    return 1.-smoothstep(.014,.083,e-d);\n}\n\nfloat flow(vec2 p,vec2 speed,float clock){\n    vec2 age=fract(vec2(clock,clock+.5))-.5;\n    return mix(grain(p-age.x*speed),grain(p-age.y*speed),abs(age.x*2.));\n}\n\nvec3 coast(vec3 c, inout vec3 n, float lit){\n    bool sea=finish==1;\n    vec2 p=live.xy;\n    vec2 turn=sea?p*vec2(1.76,4.97):vec2(detail.x*4.128,detail.y*3.41);\n    float time=phase/6.28318531;\n    vec2 currentSpeed=sea?vec2(.429,-.581):vec2(.073,1.426);\n    float curl=flow(turn*.79,currentSpeed*.79,time*12.);\n    float layer=flow(turn*2.47+curl*1.23,currentSpeed*2.47,time*12.);\n    vec2 current=vec2(curl,layer)-.5;\n    vec2 b=texture(_SurfaceRelief,vec3(turn*.268+current*.064-(sea?vec2(1,-2):vec2(0,5))*time,5.)).rg-.5;\n    vec2 scroll=sea?p*vec2(2.3,4.957)-time*vec2(5,-6):turn*.928-time*vec2(0,15);\n    vec2 ripple=texture(_SurfaceRelief,vec3(scroll+b*.068,1.)).rg-.5;\n    n=normalize(n+vec3(current*.298+b*.41+ripple*1.36,0));\n    float spec=pow(sat(dot(n,normalize(sun+eye))),67.);\n    float sky=pow(1.-sat(dot(eye,n)),3.);\n    vec3 color=c*vec3(1.,.916,.924)*(.75+layer*.394+curl*.12);\n    float width=1.-smoothstep(4.,65.,span);\n    float silver=smoothstep(.65,.943,layer+ripple.x*.936);\n    color+=vec3(.27,.56,.75)*(.038+.53*sky)+vec3(.86,.925,1)*spec*.52*lit;\n    color+=vec3(.19,.29,.31)*silver*(.021+(sea?.18:.34)*width);\n    float fringe=sea?max(.0,-detail.x):(.995-abs(detail.x))*.614;\n    float wash=fringe+.102*(curl-.471)+.038*(layer-.5);\n    wash+=sea?.038*sin(phase*10.-5.*fringe+curl*3.1):.012*cos(phase*21.+detail.y*4.);\n    float rim=1.-smoothstep(.016,sea?.129:.069,wash);\n    float line=1.-smoothstep(.027,.097,abs(wash-.221));\n    float crest=smoothstep(.679,.908,.57*layer+.43*curl)*(1.-.902*smoothstep(25.,122.,span));\n    float white=sat(rim*(.35+.7*layer)+line*crest*.641+crest*(sea?.114:.237));\n    if(width>.02 && (fringe<.27 || !sea)){\n        float bubbles=lace(turn*vec2(2.84,2.116)+current*1.5+2.16*ripple);\n        white+=bubbles*width*sat(1.-fringe*3.1)*.743;\n        if(!sea) white+=bubbles*width*silver*.454;\n    }\n    if(!sea){\n        white+=smoothstep(.364,.931,abs(detail.x))*smoothstep(.414,.815,layer)*.278;\n        color=mix(color,vec3(.046,.136,.173),.321);\n    }\n    return mix(color,vec3(.743,.914,.905),sat(white))*(.53+.47*lit);\n}\n\nvec3 firelight(vec3 n){\n    vec3 glow=vec3(0.);\n    for(int i=0;i<4;++i){\n        vec4 f=fires[i];\n        if(f.w<.001) break;\n        vec3 delta=(f.xyz-live)/f.w;\n        float r=dot(delta,delta);\n        if(r>=25.) continue;\n        float seed=f.x*3.51-f.y*.946;\n        float pulse=.95+.158*sin(phase*53.+seed)+.126*cos(phase*81.+seed*.37)+.068*cos(phase*118.);\n        float facing=max(0.,dot(n,delta)*inversesqrt(max(.001,r)));\n        glow+=vec3(.523,.162,.025)*pulse*(.24+.76*facing)*(1.-smoothstep(4.,25.,r))/(.436+r);\n    }\n    return glow;\n}\n\nvec3 reliefColor(){\n    vec3 flatDir=normalize(cross(dFdx(live),dFdy(live)));\n    vec3 n=dot(smoothNormal,smoothNormal)>.03?normalize(smoothNormal):flatDir;\n    if(dot(n,eye)<0.) n=-n;\n    if(finish==5 || finish==1 || finish==2) n.z=abs(n.z);\n    float facing=sat(dot(sun,n));\n    float lit=visibility(facing);\n    vec3 c=pow(max(.001*vec3(1),ink),vec3(2.2));\n    float ao=detail.z;\n    float nearby=1.-smoothstep(19.,72.,span);\n    float noise=grain(world.xy*.94)+grain(world.xy*4.312)*.5-.75;\n    if(finish==1 || finish==2) return coast(c,n,lit);\n    if(finish==5){\n        float turf=smoothstep(-.071,.083,ink.g-ink.r*.906);\n        float cliff=smoothstep(.239,.468,1.-n.z);\n        float wet=1.-smoothstep(.071,.462,detail.y+.11*noise);\n        vec3 grassN=n, soilN=n, rockN=n;\n        vec3 grass=finishSurface(c,grassN,0,.836,.978);\n        vec3 soil=finishSurface(c,soilN,1,.682,.967);\n        vec3 rock=finishSurface(c,rockN,5,1.476,.936);\n        grass*=vec3(.836,.959,1.465)*(.879+.372*noise);\n        soil*=vec3(.898,.901,.884)*(.96+.23*noise);\n        c=mix(mix(soil,grass,turf),rock*vec3(.72,.776,.834),cliff);\n        c=mix(c,c*vec3(.473,.594,.579),wet);\n        n=normalize(mix(mix(soilN,grassN,turf),rockN,cliff));\n        float snow=smoothstep(.63,.91,ink.b);\n        c=mix(c,pow(ink,vec3(2.2))*(.814+.18*noise),snow*.794);\n    } else if(finish==6){\n        float wear=grain(world.xy*15.1);\n        float lane=abs(abs(detail.x+.024*noise)-.445);\n        float rut=(1.-smoothstep(.027,.125,lane))*nearby;\n        float edge=smoothstep(.429,.98,abs(detail.x)+noise*.145);\n        c=finishSurface(c,n,1,.492,1.);\n        c*=vec3(1.,.906,.835)*(1.04+noise*.287+wear*.173-rut*.32);\n        c=mix(c,c*vec3(.674,.829,.748),edge*.726);\n        c*=mix(.733,1.117,smoothstep(.14,.913,wear));\n    } else if(finish==7){\n        c=finishSurface(c,n,9,.364,.92);\n        c*=.928+.13*noise+.085*sin(detail.x*97.);\n    } else if(finish==9 || finish==21){\n        float shade1=leaves((world.xy+vec2(.714,-.568)*world.z)*10.);\n        float shade2=leaves((world.yz+vec2(-.281,.425)*world.x)*18.);\n        float var=.805+(.226*shade1+.219*shade2)*nearby+.177*noise;\n        float green=smoothstep(-.067,.174,ink.g-ink.r);\n        c*=mix(vec3(.929,.921,.964),vec3(.713,.808,1.071),green)*var;\n        n=normalize(n+vec3(-.12,.106,.675));\n    } else if(finish==16 || finish==23){\n        n=normalize(n+vec3(0,0,1.286));\n        c*=vec3(.859,.876,1.048);\n    } else if(finish==4 || finish==20){\n        c*=finish==4?.681:1.169;\n        c*=.934+.187*sin(detail.y*28.+live.x*3.5-phase*21.);\n    } else if(finish==22){\n        float down=detail.y;\n        float stream=flow(vec2(world.x*151.,down*4.767),vec2(.037,5.936),phase*32./6.28318531);\n        float rush=flow(vec2(world.x*46.,down*1.43),vec2(.081,2.164),phase*32./6.28318531);\n        c*=.61+.51*stream+.39*rush;\n        c+=vec3(.059,.119,.131);\n    } else if(finish==18){\n        float glow=.951+.103*sin(phase*72.+world.x*18.-world.z*6.)+.059*cos(phase*113.+world.y*13.);\n        return glow*(c*vec3(1.67,1.318,.767)+vec3(.43,.054,0.));\n    } else {\n        int id=finish==10 ? 3 : finish==11 ? 4 : finish==12 ? 6 : finish==13 ? 7 :\n               finish==14 ? 8 : finish==8 ? 5 : 2;\n        float scale=id==3?.37:id==4?.47:id==5?.741:id==6?.637:id==7?.39:id==8?.121:.82;\n        float amount=id==2?.751:id==6?.876:.923;\n        c=finishSurface(c,n,id,scale,amount);\n        if(finish==12 || finish==0 || finish==19) c*=vec3(.853,.874,.919);\n        if(finish==0 || finish==19){\n            vec3 other=n;\n            vec3 joints=finishSurface(c,other,6,.481,.624);\n            c=mix(c,joints,.492)*(.922+.158*noise);\n            n=normalize(mix(n,other,.488));\n        }\n        if(finish==13) c=mix(c,vec3(dot(c,vec3(.283,.642,.075))),.26)*vec3(.793,.876,.947);\n    }\n    float key=sat(dot(n,sun));\n    vec3 hemi=mix(vec3(.086,.123,.172),vec3(.326,.397,.536),sat(.511+.489*n.z));\n    vec3 fill=vec3(.107,.141,.16)*sat(dot(n,vec3(.28,.71,.245)));\n    vec3 beam=vec3(1.046,.936,.798)*key*lit;\n    vec3 result=c*(hemi*ao+fill*ao+beam*(.53+.47*ao));\n    if(finish==3 || finish==15){\n        float gloss=pow(sat(dot(n,normalize(eye+sun))),23.);\n        result+=vec3(1,.826,.516)*(.048+.744*gloss)*lit;\n    }\n    if(finish==17) result+=vec3(.245,.089,.021)*(1.+.153*sin(phase*21.+world.x*8.+world.y*5.));\n    if(span<36.) result+=firelight(n)*(c+.185)*(1.-smoothstep(19.,36.,span));\n    return result;\n}\n\nvoid main(){\n    vec3 radiance=reliefColor();\n    vec2 projected=live.xy-live.z*sun.xy/sun.z;\n    vec2 sky=projected*.059;\n    float puff=flow(sky,vec2(.721,-.208),phase*3./6.28318531);\n    float veil=flow(sky*2.04+vec2(.271,.295),vec2(1.431,-.524),phase*3./6.28318531);\n    float cloud=smoothstep(.534,.809,puff*.745+veil*.255);\n    if(finish!=17 && finish!=18)\n        radiance*=mix(vec3(1.),vec3(.747,.799,.914),cloud*(.19+.81*smoothstep(9.,64.,span)));\n    vec3 mapped=pow(max(radiance,vec3(.000001)),vec3(.455));\n    mapped=mapped*.974+vec3(.014,.022,.04);\n    mapped=mix(mapped,vec3(1.),sat(max(mapped.r,max(mapped.g,mapped.b))-1.)*.38);\n    float fade=max(smoothstep(112.,138.7,abs(live.x)),smoothstep(75.,94.6,abs(live.y)));\n    mapped=mix(mapped,vec3(.03137,.09804,.19216),fade);\n    pixel=vec4(clamp(mapped,0.,1.),1.);\n}\n","finish":"in vec2 uv;\nuniform sampler2D scene;\nuniform sampler2D distanceMap;\nuniform float planeScale;\nuniform float depthSpan;\nlayout(location=0) out vec4 pixel;\n\nfloat slope(float a,float b){\n    return abs(a)<abs(b)?a:-b;\n}\n\nfloat contact(vec2 stepSize,float z){\n    float ratio=depthSpan/planeScale;\n    vec2 dx=vec2(stepSize.x,0);\n    vec2 dy=vec2(0,stepSize.y);\n    vec2 grad=vec2(slope(z-texture(distanceMap,uv+dx).r,z-texture(distanceMap,uv-dx).r),\n                   slope(z-texture(distanceMap,uv+dy).r,z-texture(distanceMap,uv-dy).r))*ratio;\n    vec3 normal=normalize(vec3(-grad,1.));\n    float spread=clamp(.464/planeScale,8.,64.);\n    vec2 axis=vec2(.89,.456);\n    float total=0.;\n    for(int i=0;i<24;++i){\n        float u=(float(i)+.75)/24.;\n        vec2 q=round(axis*(1.31+u*u*spread));\n        vec3 delta=vec3(q,(z-texture(distanceMap,uv+q*stepSize).r)*ratio);\n        float magnitude=length(delta);\n        float angle=max(0.,dot(delta,normal)/max(magnitude,.001)-.106);\n        float shadow=(1.-smoothstep(.178*spread,spread*2.06,magnitude));\n        total+=angle*shadow;\n        axis=mat2(-.7373689,.6754903,-.6754903,-.7373689)*axis;\n    }\n    return clamp(total*.124,0.,.746);\n}\n\nvoid main(){\n    vec2 stepSize=1./vec2(textureSize(scene,0));\n    float z=texture(distanceMap,uv).r;\n    vec3 base=texture(scene,uv).rgb;\n    float occ=contact(stepSize,z);\n    vec3 shade=base*(vec3(1)-occ*vec3(.798,.753,.639));\n    float luma=dot(shade,vec3(.254,.629,.117));\n    shade=mix(vec3(luma),shade,.943);\n    vec3 grade=shade*(1.+.078*(1.-luma))-.022;\n    grade=mix(grade,vec3(.109,.144,.181),.157*(1.-smoothstep(.126,.426,luma)));\n    grade+=vec3(.015,.012,.004)*smoothstep(.42,.78,luma);\n    pixel=vec4(clamp(grade,0.,1.),1.);\n}\n","viewport":"out vec2 uv;\nvoid main(){\n    uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);\n    gl_Position=vec4(uv*2.-1.,0.,1.);\n}\n","anchors":[{"id":"Tomb","kind":"major","position":[0,0,2.5],"rise":3.94,"view":[14,29,23]},{"id":"Helianor","kind":"major","position":[-63,-14,1.42],"rise":3.49,"view":[-23,28,24]},{"id":"KaraZar","kind":"major","position":[55,8,2.22],"rise":2.75,"view":[19,34,24]},{"id":"Manorpas","kind":"major","position":[-4,-41.8,0.87],"rise":0.92,"view":[9,37,18.3]},{"id":"Brinnholm","kind":"major","position":[-48,41.7,0.97],"rise":0.38,"view":[161,39,20.7]},{"id":"Azhar","kind":"major","position":[76.4,-31.4,1.02],"rise":0.83,"view":[56,39,18.7]},{"id":"Delta","kind":"site","position":[-62.5,-44.8,0.73],"rise":0.48,"view":[13,42,16]},{"id":"Barracks","kind":"site","position":[-49,7,3.2],"rise":1.28,"view":[22,34,13]},{"id":"EastWatch","kind":"site","position":[37.6,-4.6,1.8],"rise":1.27,"view":[151,39,11]},{"id":"WestWatch","kind":"site","position":[-37,5.8,1.74],"rise":1.27,"view":[23,39,11]},{"id":"Ouroboros","kind":"site","position":[-75,23,2.88],"rise":0.72,"view":[26,43,9.7]},{"id":"AshRuins","kind":"site","position":[44.2,-3.5,1.96],"rise":0.51,"view":[155,52,10]},{"id":"PassWest","kind":"site","position":[-7,40,4.7],"rise":1.13,"view":[147,44,12.4]},{"id":"PassEast","kind":"site","position":[6.7,39.7,4.75],"rise":1.21,"view":[38,45,12.9]},{"id":"SaltWells","kind":"site","position":[44,32,2.45],"rise":0.82,"view":[20,41,10]},{"id":"Fork","kind":"site","position":[51.5,-29,1.91],"rise":0.88,"view":[-12,44,9.3]},{"id":"Canyon","kind":"site","position":[58.5,-13,2.2],"rise":1.02,"view":[146,49,10.7]},{"id":"Camp","kind":"major","position":[-17,-40,1.03],"rise":0.24,"view":[11,41,8.3]},{"id":"WestPort","kind":"site","position":[-86.5,-16,1.3],"rise":0.39,"view":[-62,43,15]},{"id":"Cove","kind":"site","position":[-93,10.3,1.17],"rise":0.39,"view":[-60,42,15.5]},{"id":"HighGate","kind":"site","position":[69.5,44.5,6.45],"rise":0.76,"view":[-38,44,10.3]},{"id":"Valaris","kind":"realm","position":[-71,14,2.27],"rise":0,"view":[5,57,120]},{"id":"Kairos","kind":"realm","position":[67,-12,6.1],"rise":0,"view":[1,56,118]},{"id":"NorthBasin","kind":"basin","position":[2,29,0],"rise":0,"view":[3,60,86]},{"id":"SouthBasin","kind":"basin","position":[0,-29.5,0],"rise":0,"view":[4,62,82]},{"id":"Erna","kind":"feature","position":[-70,-13,0.8],"rise":0,"view":[-7,54,72]},{"id":"Tir","kind":"feature","position":[51,15.2,1.64],"rise":0,"view":[1,52,50]},{"id":"WhiteRange","kind":"feature","position":[74,32,9.03],"rise":0,"view":[-19,47,75]},{"id":"SaltSteppe","kind":"feature","position":[36,37,1.63],"rise":0,"view":[1,52,50]},{"id":"KingsRoad","kind":"feature","position":[-41,-35,1.62],"rise":0,"view":[3,54,84]},{"id":"Melovka","kind":"feature","position":[-21.53,-39.73,1.21],"rise":0,"view":[4,38,13.7]},{"id":"NorthPass","kind":"feature","position":[0,40,1.2],"rise":1.16,"view":[172,54,37]},{"id":"SouthPass","kind":"feature","position":[6,-40.4,1.68],"rise":0,"view":[4,50,55]}]};
 for (const item of regionalArt.anchors) {
   const row = atlas.region[item.id];
   if (!row) throw Error('Atlas ' + item.id);
@@ -2479,6 +2501,8 @@ function unpackRegion(packet) {
   const indices = decode(triangles * 3, 4);
   const transforms = decode(placements, 32);
   const data = new Float32Array(vertices.buffer);
+  const side = [0, 0.64, 0.35, 6.7, 17, 1.17, 0.43, 0.19];
+  const rise = [0, 0.84, 0.19, 0.27, 3.6, 2.51, 0.45, 0.39];
   for (let batch of all) {
     let a = Infinity,
       b = Infinity,
@@ -2487,7 +2511,9 @@ function unpackRegion(packet) {
       e = -Infinity,
       f = -Infinity;
     const hi = (batch.v0 + batch.n) * 6;
+    let motions = 0;
     for (let j = batch.v0 * 6; j < hi; j += 6) {
+      motions |= 1 << (vertices[j * 4 + 15] >> 5);
       a = Math.min(a, data[j]);
       b = Math.min(b, data[j + 1]);
       c = Math.min(c, data[j + 2]);
@@ -2495,6 +2521,16 @@ function unpackRegion(packet) {
       e = Math.max(e, data[j + 1]);
       f = Math.max(f, data[j + 2]);
     }
+    for (let k = 1; k < 8; ++k) {
+      if (!(motions & (1 << k))) continue;
+      a -= side[k];
+      b -= side[k];
+      c -= rise[k];
+      d += side[k];
+      e += side[k];
+      f += rise[k];
+    }
+    batch.motions = motions;
     batch.halfZ = (f - c) * 0.5;
     batch.center = [(a + d) / 2, (b + e) / 2, (c + f) / 2];
     batch.radius = 0.5 * Math.hypot(d - a, e - b, f - c);
@@ -2647,8 +2683,11 @@ async function loadRegion(model, packet) {
   const lightRight = norm(cross([0, 0, 1], sun)),
     lightUp = cross(sun, lightRight);
   const batches = [];
+  const fires = new Float32Array(16);
   function prepare(focus, right, up, w, h) {
     batches.length = 0;
+    fires.fill(0);
+    let lamp = 0;
     let length = 0,
       total = 0;
     const scale = Math.min(240, Math.max(h, w * 0.5));
@@ -2663,6 +2702,12 @@ async function loadRegion(model, packet) {
       let shadows = 0;
       const end = (level.start + level.copies) * 8;
       for (let i = level.start * 8; i < end; i += 8) {
+        if (lamp < 16 && level.motions & (1 << 6)) {
+          fires[lamp++] = positions[i];
+          fires[lamp++] = positions[i + 1];
+          fires[lamp++] = positions[i + 2] + 0.48 * positions[i + 6];
+          fires[lamp++] = positions[i + 6];
+        }
         const x = positions[i] - focus[0],
           y = positions[i + 1] - focus[1],
           z = positions[i + 2] - focus[2] + mid * positions[i + 6];
@@ -2734,8 +2779,14 @@ async function loadRegion(model, packet) {
     gl.bindTexture(type, texture);
     gl.uniform1i(location, unit);
   }
-  function present({ eye, right, up }, center, w, h) {
-    prepare(center, right, up, w, h);
+  let prior = null;
+  function present({ eye, right, up }, center, w, h, seconds) {
+    const now = [...right, ...up, ...center, w, h];
+    if (!prior || now.some((v, i) => prior[i] !== v)) {
+      prepare(center, right, up, w, h);
+      prior = now;
+    }
+    const phase = (seconds * Math.PI) / 24;
     const span = Math.max(w, h) * 0.78 + 5;
     const step = (span * 2) / shadowSize;
     const light = translated(sun, lightRight, lightUp, center, span * 2, span * 2, 384);
@@ -2750,6 +2801,8 @@ async function loadRegion(model, packet) {
     gl.viewport(0, 0, shadowSize, shadowSize);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     gl.useProgram(sunPass.obj);
+    gl.uniform1f(sunPass.u.phase, phase);
+    gl.uniform1f(sunPass.u.span, h);
     gl.uniformMatrix4fv(sunPass.u.viewProjection, false, light);
     renderBatches(center, lightRight, lightUp, 2 * span, 2 * span, true);
     const oversample = clamp(Math.sqrt(3250000 / (canvas.width * canvas.height)), 1, 1.35);
@@ -2760,6 +2813,8 @@ async function loadRegion(model, packet) {
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     gl.useProgram(lit.obj);
     const u = lit.u;
+    gl.uniform1f(u.phase, phase);
+    gl.uniformMatrix4fv(u.fires, false, fires);
     gl.uniformMatrix4fv(u.viewProjection, false, translated(eye, right, up, center, w, h, 512));
     gl.uniformMatrix4fv(u.sunlight, false, light);
     gl.uniform3fv(u.eye, eye);
@@ -2790,7 +2845,7 @@ async function loadRegion(model, packet) {
   model.vao = vao;
 }
 
-const sources = {"world-data": ["world-27e67383cb3f58.bin", 10945361], "map-data": ["map-e2bf1c75fe68ec.bin", 21438591]};
+const sources = {"world-data": ["world-27e67383cb3f58.bin", 10945361], "map-data": ["map-93826336fc7e82.bin", 21473097]};
 const scenes = [
   {"name":"Melovka","at":[-21.84,-41.26,2.289],"span":8.728,"yaw":4,"pitch":40,"title":"Меловка","portrait":11.937},
   {"name":"NorthBridge","at":[-21.315,-42.127,1.38],"span":2.283,"yaw":5,"pitch":34,"title":"Большой мост","portrait":2.495},
@@ -2798,6 +2853,7 @@ const scenes = [
   {"name":"Falls","at":[-21.51,-39.81,1.724],"span":2.37,"yaw":8,"pitch":28,"title":"У водопада","portrait":1.945},
   {"name":"Mill","at":[-25.49,-43.274,2.024],"span":2.827,"yaw":-17,"pitch":30,"title":"Мельница","portrait":2.71},
   {"name":"Camp","at":[-17.09,-40.25,1.274],"span":3.895,"yaw":17,"pitch":42,"title":"Полевой лагерь","portrait":4.23},
+  {"name":"Hearth","at":[-17.264,-40.506,1.166],"span":1.481,"yaw":57,"pitch":31,"title":"У костра","portrait":1.855},
   {"name":"Helianor","at":[-63,-14,4.9],"span":13.8,"yaw":-23,"pitch":28,"title":"Гелианор","portrait":14.31},
   {"name":"Valaris","at":[-64,-14.4,1.575],"span":32.83,"yaw":-11,"pitch":46,"title":"Долина Эрны","portrait":31.65},
   {"name":"Shrine","at":[-75,23,3.61],"span":5.782,"yaw":26,"pitch":43,"title":"Западное святилище","portrait":5.82},
@@ -2812,6 +2868,7 @@ const scenes = [
   {"name":"Azhar","at":[78.3,-32.363,1.723],"span":12.64,"yaw":56,"pitch":36,"title":"Азхар","portrait":11.1},
   {"name":"Manorpas","at":[-4,-43.61,1.646],"span":12.57,"yaw":11,"pitch":37,"title":"Манорпас","portrait":11.5},
   {"name":"Docks","at":[-4,-47.57,1.13],"span":7.412,"yaw":16,"pitch":39,"title":"Пристань Манорпаса","portrait":7.95},
+  {"name":"Voyage","at":[11,-53.4,1.08],"span":5.54,"yaw":-6,"pitch":35,"title":"В открытом море","portrait":6.9,"course":[-0.64,-4.9725]},
   {"name":"Center","at":[0,0,1.46],"span":51.78,"yaw":-14,"pitch":49,"title":"Два кольца","portrait":56.35},
   {"name":"Tomb","at":[0,0,6.03],"span":13.94,"yaw":14,"pitch":29,"title":"Гробница Героев","portrait":12.56},
   {"name":"Oblique","at":[-2,-21.1,1.8],"span":64.73,"yaw":-10,"pitch":27,"title":"Южный проход","portrait":124.17},
@@ -2825,6 +2882,81 @@ const compactNetwork = () =>
   slim.matches || navigator.connection?.saveData || matchMedia('(pointer:coarse)').matches;
 const bookCoversAtlas = () => slim.matches && !$('reader').hidden;
 const pendingModels = new Map();
+const motionPref = matchMedia('(prefers-reduced-motion: reduce)');
+let seaTime = 0,
+  lastWave = 0,
+  queued = 0;
+let playing = !motionPref.matches;
+
+function sailingOffset(course, seconds) {
+  if (!course) return [0, 0];
+  const [bearing, radius] = course;
+  const heading = bearing + (Math.sign(radius) * seconds * Math.PI) / 24;
+  return [
+    (Math.sin(heading) - Math.sin(bearing)) * radius,
+    (Math.cos(bearing) - Math.cos(heading)) * radius,
+  ];
+}
+
+function onSea() {
+  return (
+    playing &&
+    mode === 1 &&
+    !document.hidden &&
+    !bookCoversAtlas() &&
+    relief.vao &&
+    !gl.isContextLost()
+  );
+}
+
+function scheduleSea() {
+  if (!queued && onSea()) queued = requestAnimationFrame(wave);
+}
+
+function wave(now) {
+  queued = 0;
+  if (!onSea()) {
+    lastWave = 0;
+    return;
+  }
+  const delta = lastWave ? now - lastWave : 0;
+  const rate = view[5] > 57 ? 18 : 30;
+  if (!lastWave) lastWave = now;
+  if (delta >= 1000 / rate - 1) {
+    lastWave = now;
+    const next = (seaTime + Math.min(0.135, delta * 0.001)) % 48;
+    if (picture?.course) {
+      const before = sailingOffset(picture.course, seaTime);
+      const after = sailingOffset(picture.course, next);
+      view[2] += after[0] - before[0];
+      view[3] += after[1] - before[1];
+    }
+    seaTime = next;
+    if (!requested) draw(!picture?.course || !nameMode());
+  }
+  scheduleSea();
+}
+
+function syncSea() {
+  lastWave = 0;
+  $('ambient').setAttribute('aria-pressed', String(playing));
+  $('ambient').title = playing ? 'Остановить анимацию' : 'Включить анимацию';
+  if (playing) scheduleSea();
+  else {
+    cancelAnimationFrame(queued);
+    queued = 0;
+  }
+}
+
+$('ambient').onclick = () => {
+  playing = !playing;
+  syncSea();
+};
+document.addEventListener('visibilitychange', syncSea);
+motionPref.addEventListener('change', () => {
+  playing = !motionPref.matches;
+  syncSea();
+});
 
 function progress() {
   const key = mode ? 'map-data' : 'world-data';
@@ -2872,7 +3004,8 @@ function leavePicture() {
 
 function framePicture() {
   const { yaw, pitch, at, span, portrait } = picture;
-  jump([yaw, pitch, ...at, Math.max(span, portrait / aspect)], 0);
+  const [dx, dy] = sailingOffset(picture.course, seaTime);
+  jump([yaw, pitch, at[0] + dx, at[1] + dy, at[2], Math.max(span, portrait / aspect)], 0);
 }
 
 function showPicture(entry) {
@@ -2980,6 +3113,7 @@ async function ensureView() {
   if (scene() !== target || bookCoversAtlas()) return;
   if (!compactNetwork()) await fetchModel(target === globe ? relief : globe);
   if (scene() === target && $('loading').hidden && !bookCoversAtlas()) flags.ready = 'yes';
+  scheduleSea();
 }
 
 async function start() {
@@ -2992,6 +3126,7 @@ async function start() {
     return;
   }
   setup();
+  syncSea();
   resize();
   makeLabels();
   announce();
