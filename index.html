@@ -2612,7 +2612,196 @@ function unavailable(message) {
   document.body.classList.add('book-only');
   $('loading').lastElementChild.textContent = message;
 }
-const regionalArt = {"vertex":"layout(location=0) in vec3 position;\nlayout(location=1) in vec3 pigment;\nlayout(location=2) in float material;\nlayout(location=3) in vec3 direction;\nlayout(location=4) in float shelter;\nlayout(location=5) in vec2 profile;\nlayout(location=6) in vec4 placement;\nlayout(location=7) in vec3 size;\nlayout(location=8) in vec3 tint;\n\nuniform mat4 viewProjection;\nuniform mat4 sunlight;\nuniform float phase;\nuniform int shadowPass;\nuniform float span;\nout vec3 world;\nout vec3 live;\nout vec3 lookup;\nout vec3 ink;\nout vec3 smoothNormal;\nout vec3 detail;\nflat out int finish;\n\nmat2 turn(float angle){\n    float c=cos(angle),s=sin(angle);\n    return mat2(c,s,-s,c);\n}\n\nfloat wind(vec2 p){\n    float t=phase*14.-dot(p,vec2(1.91,-.736));\n    return sin(t)+.49*sin(phase*27.-dot(p,vec2(3.58,-1.05)))+.217*sin(phase*51.-p.x*8.331);\n}\n\nvec3 vessel(vec3 p,float seed){\n    float radius=detail.x;\n    float bearing=phase*sign(radius);\n    float a=phase*12.+seed;\n    float b=phase*17.-1.86*seed;\n    if(finish==4){\n        float band=fract(detail.y)*128.;\n        float v=(mod(band,16.)-4.)*.25;\n        float u=floor(detail.y)/64.;\n        float chop=sin(u*57.-phase*13.+v+seed)+.67*cos(u*39.-phase*8.+v*.7);\n        p.y+=chop*(.012+.023*u)+.013*sin(phase*11.-u*81.+.53*seed);\n        p.z+=.005*chop+.006*sin(p.x*18.7+phase*25.);\n        detail=vec3(u,v,2.+floor(band/16.));\n    }else{\n        if(finish==14){\n            float belly=smoothstep(.56,1.,p.z)*(1.-smoothstep(1.02,1.6,p.z));\n            p.x+=belly*max(0.,1.-abs(p.y)*2.)*.021*sin(phase*25.+.56*seed);\n            if(detail.y>.5) p.y+=.147*max(0.,-p.x-.09)*sin(phase*37.+seed+8.*p.x);\n        }\n        p.yz=turn(.037*sin(a)+.016*sin(b))*p.yz;\n        p.xz=turn(.013*cos(b)+.009*sin(a))*p.xz;\n        p.z+=.016*sin(a+.827)+.009*cos(b);\n    }\n    p.y-=radius;\n    p.xy=turn(bearing)*p.xy;\n    return p;\n}\n\nvec3 soaring(vec3 p){\n    bool eagle=detail.y>1.5;\n    float seed=placement.w;\n    float rate=eagle?4.:6.;\n    float orbit=phase*rate+.087*sin(phase*7.+seed)+.157*sin(phase*3.-seed*2.271);\n    float speed=rate+.609*cos(phase*7.+seed)+.471*cos(phase*3.-seed*2.271);\n    float arc=1.68*seed+6.*phase;\n    float swell=phase*11.-1.43*seed;\n    float radius=13.17+1.079*sin(arc)+.68*cos(swell);\n    float slide=6.474*cos(arc)-7.48*sin(swell);\n    float bank=-.236-.09*cos(arc)-.039*sin(swell);\n    float beat=phase*(eagle?115.:149.)+seed*11.;\n    float cruise=sin(phase*(eagle?9.:16.)+seed*3.39)+.34*cos(phase*27.-seed);\n    float flap=eagle?smoothstep(.58,1.08,cruise):smoothstep(-.31,.294,cruise);\n    if(mod(detail.y,2.)>.5){\n        float signY=sign(detail.x);\n        float spanY=abs(detail.x);\n        float fold=smoothstep(.38,.55,spanY);\n        float sweep=sin(beat);\n        float stroke=(.784*sweep+.116*sin(2.*beat-.5))*flap;\n        float hand=fold*((-.186-.338*cos(beat)-.18*sweep)*flap-.061);\n        vec2 wrist=vec2(.451*signY,.11);\n        p.yz=turn(signY*hand)*(p.yz-wrist)+wrist;\n        p.x-=.109*fold*flap*max(0.,cos(beat))*(spanY-.413);\n        float inner=smoothstep(.043,.162,spanY);\n        vec2 shoulder=vec2(.056*signY,.047);\n        float attack=inner*(stroke+.044+.068*sin(arc));\n        p.yz=turn(signY*attack)*(p.yz-shoulder)+shoulder;\n    }\n    float gust=phase*12.+seed;\n    float air=phase*19.+seed*.871;\n    float altitude=1.28*sin(gust)+.44*sin(air);\n    float climb=15.36*cos(gust)+8.36*cos(air);\n    p.yz=turn(bank)*p.yz;\n    p.xz=turn(atan(climb,radius*speed))*p.xz;\n    p.xy=turn(atan(-slide,radius*speed))*p.xy;\n    p.y-=radius;\n    p.xy=turn(orbit)*p.xy;\n    p.z+=altitude-.053*flap*sin(beat-.72);\n    finish=25;\n    return p;\n}\n\nvec3 petal(vec3 p, float seed){\n    float a=detail.x*39.;\n    float frequency=6.+floor(6.*detail.x);\n    float age=fract(seed+detail.x*7.+phase*frequency/6.2831853);\n    float height=-detail.y;\n    vec2 branch=vec2(cos(a),sin(a))*(.558+.217*cos(a*7.));\n    vec3 f=p-vec3(branch,height);\n    float lift=age*age*(1.8-.8*age);\n    float flutter=a+phase*41.+sin(a+age*17.);\n    f.z*=3.;\n    f.yz=turn(1.1*sin(flutter))*f.yz;\n    f.xy=turn(a+phase*29.+2.69*age)*f.xy;\n    f.z/=3.;\n    smoothNormal.xy=turn(a+phase*29.)*smoothNormal.xy;\n    f*=smoothstep(.013,.103,age)*(1.-smoothstep(.874,.995,age));\n    vec2 drift=vec2(.39,-.19)*age+vec2(.212*sin(a+age*9.3),.169*cos(a+age*14.))*sin(3.14159*age);\n    return f+vec3(branch+drift,height*(1.-lift)+.019*sin(flutter));\n}\n\nvec3 snow(vec3 p, float seed){\n    vec3 center=vec3(floor(p.xy*32.+.5)/32.,detail.y);\n    float strand=detail.x*119.38+seed;\n    float cycles=5.+floor(5.*detail.x);\n    vec2 snowCell=floor(placement.xy*64.+.5)/64.;\n    float start=fract(detail.x*119.375+dot(snowCell,vec2(.75,1.4375)));\n    float age=fract(phase*cycles/6.28318531+(floor(start*1440.)+.5)/1440.);\n    float storm=.444+.556*sin(phase*5.-seed*.039);\n    float weight=smoothstep(.0,.096,age)*(1.-smoothstep(.893,1.,age));\n    float gale=placement.x>40.?-1.:1.;\n    float depth=age*detail.y;\n    float swirl=phase*17.+strand*1.362;\n    vec2 drift=vec2(gale,-.3)*(.274*depth+.081*storm);\n    drift+=vec2(.057*cos(swirl)+.026*sin(strand+phase*7.),.079*sin(strand+phase*11.));\n    vec3 fall=center+vec3(drift,-depth+.037*sin(swirl));\n    float amount=.869+.158*storm;\n    finish=26;\n    return fall+(p-center)*weight*amount*(1.-smoothstep(10.,23.,span));\n}\n\nvoid main(){\n    world = position;\n    ink = pigment;\n    int packedId=int(material+.5);\n    finish=packedId&31;\n    int motion=packedId>>5;\n    smoothNormal = direction;\n    detail = vec3(profile / vec2(1024., 128.), shelter);\n    float nearWind=1.-smoothstep(24.,64.,span);\n    vec3 p=position;\n    float flutter=1.;\n    if(size.x > .0){\n        mat2 orient=turn(placement.w);\n        world *= size;\n        world.xy = orient * world.xy;\n        world += placement.xyz;\n        float seed=dot(placement.xy,vec2(.757,1.426));\n        if(motion==7 && finish==9) p=petal(p,seed);\n        if(motion==7 && finish==19) p=snow(p,seed);\n        if(motion==3)\n            p=vessel(p,seed);\n        if(motion==4)\n            p=soaring(p);\n        if(motion==5){\n            float age=fract((6.+floor(4.*detail.x))*phase/6.2831853+detail.x+fract(seed*.714));\n            float lift=detail.y*(1.-(1.-age)*(1.-age));\n            float angle=detail.x*78.34;\n            p*=smoothstep(0.,.08,age)*(1.-smoothstep(.64,1.,age));\n            p.xy+=.21*vec2(cos(angle),sin(angle));\n            p.x+=lift*(.259+.088*sin(angle+age*6.9)+.05*cos(seed+phase*15.));\n            p.y+=lift*.139*cos(angle*3.07+age*6.1);\n            p.z+=lift;\n        }\n        if(motion==6){\n            float h=max(0.,p.z-detail.x);\n            float jet=phase*81.+seed*.923+p.x*7.3+p.y*13.4-h*6.;\n            float flame=.968+.168*sin(jet)+.114*cos(phase*53.-h*5.+seed-p.x*11.39);\n            p.x+=h*h*(.129+.139*sin(jet)+wind(placement.xy)*.121);\n            p.y+=h*h*.103*cos(jet*2.);\n            p.z+=h*(flame-1.);\n            ink*=.915+.141*flame;\n        }\n        p*=size;\n        if(motion==1){\n            float speed=6.+floor(2.97*fract(seed*4.571));\n            float angle=phase*speed+.074*sin(phase*9.+seed)+.137*sin(phase*4.+seed);\n            if(detail.y>0.) angle=phase*detail.y+.026*sin(phase*7.+seed);\n            if(detail.y < -1.5){\n                float cycle=fract((phase*(2.+floor(2.*fract(seed*.371))))/6.2831853+seed*.028);\n                float stroke=smoothstep(.064,.406,cycle)-smoothstep(.589,.957,cycle);\n                float lift=.387*stroke;\n                if(detail.y> -2.5){\n                    p.z+=size.z*detail.x*lift;\n                }else{\n                    vec2 pivot=vec2(-.142,.324);\n                    float radius=.060;\n                    float travel=2.*lift;\n                    if(detail.y< -3.5){\n                        radius=.044;\n                        pivot=vec2(detail.y< -4.5?.491:-.112,1.05);\n                    }\n                    if(detail.y< -5.5){\n                        pivot=vec2(.564,.366);\n                        radius=.029;\n                        travel=-lift;\n                        p.z+=lift*size.z;\n                        pivot.y+=lift;\n                    }\n                    pivot*=size.xz;\n                    angle=travel/radius;\n                    p.xz=turn(angle)*(p.xz-pivot)+pivot;\n                    smoothNormal.xz=turn(angle)*smoothNormal.xz;\n                }\n            }else if(detail.y<0.){\n                angle=.053*sin(phase*11.)+.014*sin(phase*7.);\n                if(abs(detail.x)>.01){\n                    vec2 joint=vec2(detail.x*size.x,0.);\n                    p.xz+=turn(angle)*joint-joint;\n                }else{\n                    p.xz=turn(angle)*p.xz;\n                    smoothNormal.xz=turn(angle)*smoothNormal.xz;\n                }\n            }else{\n                float hub=detail.x*size.z;\n                p.xz=turn(angle)*(p.xz-vec2(0.,hub))+vec2(0.,hub);\n                smoothNormal.xz=turn(angle)*smoothNormal.xz;\n            }\n        }\n        if(motion==2) flutter=size.x;\n        p.xy=orient*p.xy;\n        p+=placement.xyz;\n        ink *= tint * (255. / 128.);\n        smoothNormal /= size;\n        smoothNormal.xy = orient * smoothNormal.xy;\n        smoothNormal /= max(.00001, length(smoothNormal));\n        if(motion!=3 && (finish==9 || finish==21 || finish==11)){\n            float weight=smoothstep(.015,1.12,position.z);\n            if(motion==0 && detail.y>2.5) weight=3.1*smoothstep(.012,.94,-position.z);\n            p.xy+=vec2(1.,-.344)*(.024*nearWind*size.z*weight*wind(placement.xy));\n        }\n        if(finish == 9 || finish == 21)\n            detail.z *= .63 + .37 * smoothstep(.12, .88, position.z);\n        if(finish == 16 || finish == 23){\n            detail.z *= .41 + .59 * smoothstep(-.11, .78, position.z);\n            float flex=smoothstep(-.04,1.08,position.z);\n            p.xy+=vec2(1.,-.26)*(.135*nearWind*size.z*flex*wind(world.xy));\n        }\n    }\n    if(motion==2){\n        float u=detail.x;\n        float strength=detail.y*flutter*u;\n        float seed=3.09*world.y+world.z*1.6;\n        float ripple=phase*34.-u*7.67+seed;\n        float wave=.148*sin(ripple)+.058*sin(phase*53.-u*13.41+seed);\n        p.y+=strength*(wave+.069*wind(world.xy));\n        p.z+=strength*(.043*sin(ripple-1.226)+.021*sin(phase*19.-u*5.46+seed));\n        p.x-=strength*wave*wave*.823;\n    }\n    if(motion==0 && finish==4 && detail.y<0.){\n        float s=-.125-detail.y;\n        float rush=sin(phase*31.-s*19.374+detail.x*2.369);\n        float spray=cos(phase*45.-s*31.426+detail.x*12.87);\n        p.z+=s*(1.-s)*(1.-detail.x*detail.x)*(.051*rush+.036*spray);\n    }else if(motion==0 && finish==4){\n        float fast=sin(phase*38.-detail.y*36.+detail.x*4.51);\n        float wave=cos(phase*49.-detail.y*57.-detail.x*15.);\n        p.z+=(fast*.022+wave*.013)*(1.-detail.x*detail.x)*(1.-smoothstep(.04,1.,detail.y));\n        p.x+=.009*cos(phase*42.-detail.y*33.+detail.x*6.61);\n    }else if(motion==7 && finish==20){\n        float age=fract(detail.x+phase*(43.+floor(27.*(1.-detail.y*2.9)))/6.2831853);\n        p.z+=4.*detail.y*age*(1.-age)-.054;\n        p.xy+=vec2(.168*sin(detail.x*171.),-.094-.191*detail.x)*(age-.5);\n    }else if(finish==20){\n        p.z+=.009*sin(dot(p.xy,vec2(32.,14.))+phase*63.)+.006*sin(p.y*51.-phase*35.);\n    }else if(finish==22){\n        float f=detail.y;\n        p.xy+=vec2(.0023,.0059)*sin(p.x*43.+13.6*f-phase*84.)*(.46+f);\n        p.y+=.009*cos(18.45*f+6.*p.x-phase*117.)*f;\n    }else if(finish==1){\n        float depth=smoothstep(.031,.57,-detail.x);\n        float surf=1.-smoothstep(.219,1.359,-detail.x);\n        float curl=9.12*max(-detail.x,0.)+phase*6.+.64*sin(p.x*3.139+p.y*1.917+phase*3.);\n        p.z+=surf*(1.-detail.z)*(.019*sin(curl)+.0051*cos(curl*2.+.117));\n        p.z+=depth*(.012*sin(dot(p.xy,vec2(1.217,2.756))-phase*13.)+.008*cos(p.y*4.517+phase*18.));\n    }\n    live=p;\n    lookup = (sunlight * vec4(live,1.)).xyz * .5 + .5;\n    gl_Position = viewProjection * vec4(live,1.);\n    if(shadowPass!=0 && (finish==4 || finish==20 || finish==26)) gl_Position=vec4(2.,2.,2.,1.);\n}\n","pixel":"in vec3 world;\nin vec3 live;\nin vec3 lookup;\nin vec3 ink;\nin vec3 smoothNormal;\nin vec3 detail;\nflat in int finish;\nuniform vec3 eye;\nuniform vec3 sun;\nuniform sampler2DShadow shade;\nuniform sampler2DArray _SurfaceColors;\nuniform sampler2DArray _SurfaceRelief;\nuniform float footprint;\nuniform float span;\nuniform float phase;\nuniform mat4 fires[4];\nlayout(location=0) out vec4 pixel;\n\nfloat sat(float v){\n    return clamp(v,0.,1.);\n}\n\nfloat hash21(vec2 p){\n    vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));\n    a+=dot(a,a.yzx+33.33);\n    return fract((a.x+a.y)*a.z);\n}\n\nfloat grain(vec2 p){\n    vec2 cell=floor(p),f=fract(p);\n    f=f*f*(3.-2.*f);\n    return mix(mix(hash21(cell),hash21(cell+vec2(1,0)),f.x),\n               mix(hash21(cell+vec2(0,1)),hash21(cell+vec2(1,1)),f.x),f.y);\n}\n\nfloat visibility(float light){\n    if(any(lessThan(lookup.xy,vec2(.001))) || any(greaterThan(lookup.xy,vec2(.999))))\n        return 1.;\n    float bias=footprint*(.417+1.227*(1.-light))/768.+.00000032;\n    vec3 p=lookup-vec3(0,0,bias);\n    vec2 stepSize=1.36/vec2(textureSize(shade,0));\n    float v=texture(shade,p)*.2;\n    for(int i=0;i<8;++i){\n        float turn=float(i)*2.39996;\n        vec2 shift=vec2(cos(turn),sin(turn))*sqrt(float(i+1)*.125);\n        v+=texture(shade,p+vec3(stepSize*shift,0))*.1;\n    }\n    return v;\n}\n\nvec3 meanColor(int id){\n    if(id==0) return vec3(.121,.22,.026);\n    if(id==1) return vec3(.311,.262,.148);\n    if(id==2) return vec3(.513,.486,.45);\n    if(id==3) return vec3(.328,.218,.163);\n    if(id==4) return vec3(.275,.203,.095);\n    if(id==5) return vec3(.195,.182,.135);\n    if(id==6) return vec3(.29,.23,.114);\n    if(id==7) return vec3(.071,.076,.072);\n    if(id==8) return vec3(.87,.87,.87);\n    return vec3(.34,.318,.117);\n}\n\nvec3 finishSurface(vec3 c, inout vec3 n, int id, float size, float amount){\n    vec3 u=vec3(1,0,0), v=vec3(0,1,0);\n    if(abs(n.z)<max(abs(n.x),abs(n.y)) || (id==7 && abs(n.z)<.93)){\n        u=abs(n.x)>abs(n.y)?vec3(0,1,0):vec3(1,0,0);\n        v=vec3(0,0,1);\n    }\n    if(id==7 && length(n.xy)>.092){\n        u=normalize(vec3(n.y,-n.x,0));\n        v=normalize(cross(u,n));\n    }\n    vec2 uv=vec2(dot(world,u),dot(world,v))/size;\n    vec3 at=vec3(uv,float(id));\n    vec3 a=texture(_SurfaceColors,at).rgb;\n    vec4 b=texture(_SurfaceRelief,at);\n    vec3 avg=meanColor(id);\n    vec3 lum=vec3(.24,.66,.10);\n    vec3 ratio=mix(a/avg,vec3(dot(a,lum)/dot(avg,lum)),.727);\n    vec2 slope=(b.rg*2.-1.)*amount;\n    if(id==7){\n        vec2 tiles=uv*vec2(5.1,5.5);\n        tiles.x+=.5*mod(floor(tiles.y),2.);\n        vec2 cell=fract(tiles);\n        float overlap=smoothstep(.036,.116,cell.y)*smoothstep(.016,.14,cell.x);\n        float read=1.-smoothstep(.14,.97,max(fwidth(tiles.x),fwidth(tiles.y)));\n        c*=mix(1.,.461+.409*overlap+.246*hash21(floor(tiles))+.098*cell.y,read);\n        slope.y+=read*(.149-.38*cell.y);\n    }\n    n=normalize(n+u*slope.x+v*slope.y);\n    return c*mix(vec3(1),clamp(ratio,vec3(.168),vec3(2.371)),min(.978,amount));\n}\n\nfloat leaves(vec2 p){\n    vec2 q=fract(p)-.5,base=floor(p);\n    float a=hash21(base);\n    float s=sin(a*6.283185),c=cos(a*6.283185);\n    vec2 uv=mat2(c,s,-s,c)*q*.928+.5;\n    float cell=floor(a*9.);\n    uv=(uv+vec2(mod(cell,3.),floor(cell/3.)))/3.;\n    vec2 dx=dFdx(p)/3.,dy=dFdy(p)/3.;\n    vec4 leaf=textureGrad(_SurfaceRelief,vec3(uv,10.),dx,dy);\n    float silhouette=leaf.b*(1.-smoothstep(.39,.5,max(abs(q.x),abs(q.y))));\n    return silhouette*(.77+leaf.r*.37+leaf.g*.42+a*.57);\n}\n\nfloat lace(vec2 p){\n    vec2 tile=floor(p);\n    vec2 f=fract(p);\n    float d=.99,e=.99;\n    for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){\n        vec2 k=vec2(i,j);\n        vec2 delta=k+.18+.64*vec2(hash21(tile+k),hash21(tile+k+3.1))-f;\n        float dist=dot(delta,delta);\n        e=min(max(d,dist),e);\n        d=min(d,dist);\n    }\n    return 1.-smoothstep(.014,.083,e-d);\n}\n\nfloat flow(vec2 p,vec2 speed,float clock){\n    vec2 age=fract(vec2(clock,clock+.5))-.5;\n    return mix(grain(p-age.x*speed),grain(p-age.y*speed),abs(age.x*2.));\n}\n\nvec3 estuary(vec2 pos, float light){\n    float t=phase/6.28318531;\n    vec2 at=mat2(.81,.586,-.586,.81)*pos;\n    float curl=flow(at*2.214,vec2(.635,-.383),t*10.);\n    float chop=flow(at*vec2(3.641,9.16)+1.81*curl,vec2(2.3,-2.1),t*9.);\n    float wave=flow(at*vec2(11.241,21.37)+vec2(1.9*chop,1.341*curl),vec2(.92,-2.29),t*21.);\n    vec2 churn=at*vec2(10.253,18.443)+vec2(curl*4.91+wave*.517,chop*3.673+wave*.819);\n    float froth=lace(churn);\n    float bubble=flow(churn*1.83,vec2(.754,1.37),t*14.);\n    float pulse=.5+.5*sin(phase*7.+8.2*curl+4.*chop+wave);\n    float ribbon=smoothstep(.518,.781,curl*.45+.353*chop+wave*.197);\n    float thread=smoothstep(.623,.914,.506*wave+.239*pulse+chop*.255);\n    vec3 color=mix(vec3(.014,.106,.176),vec3(.094,.414,.398),.531*curl+.469*chop);\n    vec3 head=vec3(.697,.929,.856)*min(1.,.517*thread+.923*froth*sat(1.13*bubble+.47*pulse-.432));\n    return (color+head*(.049+.951*ribbon)+vec3(.046,.067,.071)*(wave-.294))*(.674+.326*light);\n}\n\nvec3 coast(vec3 c, inout vec3 n, float lit){\n    bool sea=finish==1;\n    vec2 p=live.xy;\n    vec2 turn=sea?p*vec2(1.76,4.97):vec2(detail.x*4.128,detail.y*3.41);\n    float time=phase/6.28318531;\n    vec2 currentSpeed=sea?vec2(.429,-.581):vec2(.073,1.426);\n    float curl=flow(turn*.79,currentSpeed*.79,time*12.);\n    float layer=flow(turn*2.47+curl*1.23,currentSpeed*2.47,time*12.);\n    vec2 current=vec2(curl,layer)-.5;\n    vec2 b=texture(_SurfaceRelief,vec3(turn*.268+current*.064-(sea?vec2(1,-2):vec2(0,5))*time,5.)).rg-.5;\n    vec2 scroll=sea?p*vec2(2.3,4.957)-time*vec2(5,-6):turn*.928-time*vec2(0,15);\n    vec2 ripple=texture(_SurfaceRelief,vec3(scroll+b*.068,1.)).rg-.5;\n    n=normalize(n+vec3(current*.298+b*.41+ripple*1.36,0));\n    float spec=pow(sat(dot(n,normalize(sun+eye))),89.);\n    float sky=pow(1.-sat(dot(eye,n)),3.);\n    vec3 color=c*vec3(1.,.916,.924)*(.75+layer*.394+curl*.12);\n    float width=1.-smoothstep(4.,65.,span);\n    float silver=smoothstep(.65,.943,layer+ripple.x*.936);\n    if(sea && width>.01){\n        float facet=flow(vec2(p.x*8.54+p.y*2.,p.y*32.73)+current*1.37,vec2(1.,-3.),time*19.);\n        float crest=smoothstep(.52,.87,facet*.68+silver*.32+.084*curl);\n        color+=(vec3(.021,.058,.069)*(facet-.431)+vec3(.084,.151,.185)*crest*crest)*width*(.39+.61*lit);\n    }\n    color+=vec3(.27,.56,.75)*(.038+.53*sky)+vec3(.86,.925,1)*spec*.307*lit;\n    color+=vec3(.19,.29,.31)*silver*(.021+(sea?.18:.34)*width);\n    float fringe=sea?max(.0,-detail.x):(.995-abs(detail.x))*.614;\n    float wash=fringe+.102*(curl-.471)+.038*(layer-.5);\n    wash+=sea?.038*sin(phase*10.-5.*fringe+curl*3.1):.012*cos(phase*21.+detail.y*4.);\n    float rim=1.-smoothstep(.016,sea?.129:.069,wash);\n    float line=1.-smoothstep(.027,.097,abs(wash-.221));\n    float crest=smoothstep(.679,.908,.57*layer+.43*curl)*(1.-.902*smoothstep(25.,122.,span));\n    float white=sat(rim*(.35+.7*layer)+line*crest*.641+crest*(sea?.114:.237));\n    if(sea && fringe<1.451 && width>.012){\n        float tide=wash*9.12+phase*6.+2.067*curl;\n        float breaking=sin(tide)+.23*cos(tide*2.+.117)+.123*sin(phase*11.+p.y*2.324);\n        float swell=smoothstep(.046,.88,breaking)*(1.-smoothstep(.213,1.243,fringe))*width;\n        float inshore=flow(vec2(p.x*8.,p.y*8.7)+current*1.237,vec2(1.33,-.97),time*14.);\n        color*=1.+width*(breaking*.089-.049)*(1.-smoothstep(.31,1.372,fringe));\n        white+=swell*(.088+.731*smoothstep(.609,.973,inshore+.49*layer-.154));\n    }\n    if(width>.02 && (fringe<.27 || !sea)){\n        float bubbles=lace(turn*vec2(2.84,2.116)+current*1.5+2.16*ripple);\n        white+=bubbles*width*sat(1.-fringe*3.1)*.743;\n        if(!sea) white+=bubbles*width*silver*.454;\n    }\n    if(!sea){\n        white+=smoothstep(.364,.931,abs(detail.x))*smoothstep(.414,.815,layer)*.278;\n        color=mix(color,vec3(.046,.136,.173),.321);\n    }\n    color=mix(color,vec3(.743,.914,.905),sat(white))*(.602+.398*lit);\n    if(detail.z>.001){\n        float tide=smoothstep(.09,.87,detail.z+.41*(grain(p*2.81)-.5)*detail.z*(1.-detail.z));\n        if(tide>.0)color=mix(color,estuary(p,lit),tide);\n    }\n    return color;\n}\n\nvec3 firelight(vec3 n){\n    vec3 glow=vec3(0.);\n    for(int i=0;i<16;++i){\n        vec4 f=fires[i/4][i%4];\n        if(f.w<.001) break;\n        vec3 delta=(f.xyz-live)/f.w;\n        float r=dot(delta,delta);\n        if(r>=25.) continue;\n        float seed=f.x*3.51-f.y*.946;\n        float pulse=.95+.158*sin(phase*53.+seed)+.126*cos(phase*81.+seed*.37)+.068*cos(phase*118.);\n        float facing=max(0.,dot(n,delta)*inversesqrt(max(.001,r)));\n        glow+=vec3(.523,.162,.025)*pulse*(.24+.76*facing)*(1.-smoothstep(4.,25.,r))/(.436+r);\n    }\n    return glow;\n}\n\nvec3 wakeFoam(float light){\n    float u=detail.x,v=detail.y;\n    vec2 track=vec2(37.*u,v*2.3);\n    float t=phase/6.28318531;\n    float a=flow(track*1.01+world.xy*2.27,vec2(3.5,-.21),t*15.);\n    float b=flow(track*2.1+1.32*a,vec2(6.7,.34),t*14.);\n    float rim=abs(v-.56*(a-.5));\n    float energy=(1.-smoothstep(.02,.941,rim))*(1.-smoothstep(.17,1.,u))*smoothstep(0.,.084,u);\n    float foam=lace(track*3.16+vec2(a,b)*2.2);\n    float fleck=grain(live.xy*vec2(59.3,45.2)+b*1.92);\n    float crest=energy*(.19+.41*a+.422*b)+.39*foam+.48*fleck;\n    if(crest<.682+u*.151 || energy<.055) discard;\n    vec3 c=mix(vec3(.085,.259,.323),vec3(.789,.962,.933),smoothstep(.637,1.19,crest));\n    return c*(.62+.37*light)*(1.-u*.232);\n}\n\nvec3 outcrop(vec3 c, vec3 n, float slope){\n    vec2 p=world.xy;\n    float fault=grain(p*.846);\n    float ripple=grain(vec2(p.x+p.y*.81,world.z)*7.);\n    float scale=max(fwidth(world.z),max(fwidth(world.x),fwidth(world.y)));\n    float close=1.-smoothstep(.036,.148,scale);\n    float line=(world.z*.946+p.x*.026-p.y*.044+fault*.117+ripple*.024)*3.51;\n    float beds=grain(vec2(line*1.186,1.37));\n    float edge=fract(line);\n    float crease=1.-smoothstep(.015,.132,edge);\n    float rim=smoothstep(.77,.971,edge);\n    float ledge=(.193*rim-.319*crease)*close+.284*(beds-.5);\n    float dry=smoothstep(.08,.391,ink.r-ink.b);\n    float snow=smoothstep(.589,.862,ink.b);\n    c*=1.+ledge*slope*(1.-snow)*(.61+.765*dry);\n    float waterline=smoothstep(.061,.307,world.z+ripple*.047+fault*.063);\n    c*=mix(vec3(.419,.661,.77),vec3(1),waterline);\n    float moss=smoothstep(.575,.922,fault*.734+.273*ripple)*smoothstep(.133,.476,n.z);\n    c=mix(c,c*vec3(.757,1.237,.649),moss*(1.-snow)*(1.-dry));\n    c=mix(c,pow(ink,vec3(2.2))*(.856+.214*ripple),snow*.674);\n    return c;\n}\n\nvec3 reliefColor(){\n    vec3 flatDir=normalize(cross(dFdx(live),dFdy(live)));\n    vec3 n=dot(smoothNormal,smoothNormal)>.03?normalize(smoothNormal):flatDir;\n    if(dot(n,eye)<0.) n=-n;\n    if(finish==5 || finish==1 || finish==2) n.z=abs(n.z);\n    float facing=sat(dot(sun,n));\n    float lit=visibility(facing);\n    vec3 c=pow(max(.001*vec3(1),ink),vec3(2.2));\n    float ao=detail.z;\n    float nearby=1.-smoothstep(19.,72.,span);\n    float noise=grain(world.xy*.94)+grain(world.xy*4.312)*.5-.75;\n    if(finish==1 || finish==2) return coast(c,n,lit);\n    if(finish==4 && detail.z>1.5) return wakeFoam(lit);\n    if(finish==5){\n        float turf=smoothstep(-.071,.083,ink.g-ink.r*.906);\n        float cliff=smoothstep(.239,.468,1.-n.z);\n        float wet=1.-smoothstep(.071,.462,detail.y+.11*noise);\n        vec3 grassN=n, soilN=n, rockN=n;\n        vec3 grass=finishSurface(c,grassN,0,.836,.978);\n        vec3 soil=finishSurface(c,soilN,1,.682,.967);\n        vec3 rock=finishSurface(c,rockN,5,1.263,.826);\n        rock=outcrop(rock,n,cliff);\n        grass*=vec3(.836,.959,1.465)*(.879+.372*noise);\n        soil*=vec3(.898,.901,.884)*(.96+.23*noise);\n        c=mix(mix(soil,grass,turf),rock*vec3(.72,.776,.834),cliff);\n        c=mix(c,c*vec3(.473,.594,.579),wet);\n        n=normalize(mix(mix(soilN,grassN,turf),rockN,cliff));\n        float snow=smoothstep(.63,.91,ink.b);\n        c=mix(c,pow(ink,vec3(2.2))*(.814+.18*noise),snow*.794);\n    } else if(finish==6){\n        float wear=grain(world.xy*15.1);\n        float lane=abs(abs(detail.x+.024*noise)-.445);\n        float rut=(1.-smoothstep(.027,.125,lane))*nearby;\n        float edge=smoothstep(.429,.98,abs(detail.x)+noise*.145);\n        c=finishSurface(c,n,1,.492,1.);\n        c*=vec3(1.,.906,.835)*(1.04+noise*.287+wear*.173-rut*.32);\n        c=mix(c,c*vec3(.674,.829,.748),edge*.726);\n        c*=mix(.733,1.117,smoothstep(.14,.913,wear));\n    } else if(finish==7){\n        c=finishSurface(c,n,9,.364,.92);\n        c*=.928+.13*noise+.085*sin(detail.x*97.);\n    } else if(finish==9 || finish==21){\n        float shade1=leaves((world.xy+vec2(.714,-.568)*world.z)*10.);\n        float shade2=leaves((world.yz+vec2(-.281,.425)*world.x)*18.);\n        float var=.805+(.226*shade1+.219*shade2)*nearby+.177*noise;\n        float green=smoothstep(-.067,.174,ink.g-ink.r);\n        c*=mix(vec3(.929,.921,.964),vec3(.713,.808,1.071),green)*var;\n        n=normalize(n+vec3(-.12,.106,.675));\n    } else if(finish==16 || finish==23){\n        n=normalize(n+vec3(0,0,1.286));\n        c*=vec3(.859,.876,1.048);\n    } else if(finish==20){\n        float frost=grain(vec2(world.x*41.,world.y*46.)+.352*sin(phase*71.+world.yx*47.));\n        float light=.583+.192*lit+.143*max(0.,n.z)+.218*frost;\n        return mix(c,vec3(.69,.978,1.036),.42)*light+vec3(.043,.093,.126);\n    } else if(finish==4 && detail.y<0.){\n        float lengthwise=-.125-detail.y;\n        vec2 at=vec2(detail.x*4.867,lengthwise*7.679);\n        float boil=flow(at,vec2(.126,5.12),phase*14./6.28318531);\n        float surf=flow(at*3.37+boil*2.183,vec2(.321,14.5),phase*16./6.28318531);\n        float bubble=lace(at*2.16+vec2(boil,surf)*1.471);\n        float energy=1.-smoothstep(.054,.943,length(vec2(detail.x,lengthwise*2.-.949))+.3*(boil-.5));\n        float pearl=energy*(.45+.6*boil+.84*surf+.58*bubble);\n        if(pearl<.497) discard;\n        vec3 froth=mix(vec3(.078,.271,.32),vec3(.864,1.132,1.01),smoothstep(.437,1.532,pearl));\n        return froth*(.74+.256*lit);\n    } else if(finish==4){\n        float s=detail.y;\n        vec2 track=detail.xy*vec2(3.15,9.67);\n        float whip=flow(track,vec2(-.185,4.57),phase*11./6.28318531);\n        float fizz=flow(track*3.961+1.32*whip,vec2(.383,12.362),phase*14./6.28318531);\n        float bubble=lace(track*3.741+vec2(fizz,whip)*1.43);\n        float air=1.-smoothstep(.084,.862,s+detail.x*detail.x*.283);\n        float holes=whip*.577+fizz*.272+air*.482;\n        float white=smoothstep(.491,.911,holes)+.224*bubble;\n        float line=1.-smoothstep(.51,.877,s-.194*fizz);\n        if(holes+line*.27<.512+max(.0,s-.513)*.356) discard;\n        c=mix(vec3(.092,.321,.388),vec3(.946,1.165,1.217),sat(white));\n        vec3 froth=c*(.627+.237*lit+.087*n.z)+vec3(.024,.091,.15);\n        float wet=smoothstep(.341,.837,s+.21*(1.-fizz)+.072*whip);\n        return mix(froth,vec3(.039,.129,.17)*(.79+.312*lit+.216*fizz),wet);\n    } else if(finish==22){\n        float down=detail.y, across=detail.x;\n        float stream=flow(vec2(across*23.,down*11.604),vec2(.173,11.604),phase*55./6.28318531);\n        float rush=flow(vec2(across*8.1+.195*stream,down*4.37),vec2(.123,4.37),phase*55./6.28318531);\n        float rim=pow(1.-sat(abs(dot(n,eye))),2.);\n        float air=smoothstep(.513,.966,.593*stream+.407*rush+.21*down*down+.082*rim);\n        c=mix(c*vec3(.814,1.042,1.073)*(.683+.324*stream+.217*rush),vec3(1.16,1.23,1.184),air*.87);\n        vec3 spray=c*(.586+.123*ao+.298*lit)+vec3(.032,.102,.136);\n        float strip=smoothstep(.532,.871,.614*stream+.386*rush);\n        vec3 inlet=mix(vec3(.039,.129,.183),vec3(.169,.361,.445),strip);\n        float crest=smoothstep(-.12,.317,down+.13*(rush-.5)+.089*strip);\n        return mix(inlet*(.73+.366*lit),spray,crest);\n    } else if(finish==25){\n        n=normalize(n+vec3(0.,.0,.205));\n        c*=vec3(1.073,1.061,1.12);\n    } else if(finish==26){\n        return c*vec3(.964,.987,1.13)*(.631+.31*lit+.139*facing);\n    } else if(finish==18){\n        float glow=.951+.103*sin(phase*72.+world.x*18.-world.z*6.)+.059*cos(phase*113.+world.y*13.);\n        return glow*(c*vec3(1.67,1.318,.767)+vec3(.43,.054,0.));\n    } else {\n        int id=finish==10 ? 3 : finish==11 ? 4 : finish==12 ? 6 : finish==13 ? 7 :\n               finish==14 ? 8 : finish==8 ? 5 : 2;\n        float scale=id==3?.37:id==4?.47:id==5?.741:id==6?.637:id==7?.39:id==8?.121:.82;\n        float amount=id==2?.751:id==5?.798:id==6?.876:.923;\n        c=finishSurface(c,n,id,scale,amount);\n        if(finish==8) c=outcrop(c,n,1.-smoothstep(.357,.945,n.z));\n        if(finish==12 || finish==0 || finish==19) c*=vec3(.853,.874,.919);\n        if(finish==0 || finish==19){\n            vec3 other=n;\n            vec3 joints=finishSurface(c,other,6,.481,.624);\n            c=mix(c,joints,.492)*(.922+.158*noise);\n            n=normalize(mix(n,other,.488));\n        }\n        if(finish==13) c=mix(c,vec3(dot(c,vec3(.283,.642,.075))),.26)*vec3(.793,.876,.947);\n    }\n    float key=sat(dot(n,sun));\n    vec3 hemi=mix(vec3(.086,.123,.172),vec3(.326,.397,.536),sat(.511+.489*n.z));\n    vec3 fill=vec3(.107,.141,.16)*sat(dot(n,vec3(.28,.71,.245)));\n    vec3 beam=vec3(1.046,.936,.798)*key*lit;\n    vec3 result=c*(hemi*ao+fill*ao+beam*(.53+.47*ao));\n    float bounce=sat(dot(n,vec3(.432,.746,.514)));\n    float sky=sat(.34+.67*n.z);\n    float rim=1.-sat(dot(n,eye));\n    float cover=1.-sat(lit*key*1.72);\n    float indirect=(.061+.241*bounce+.047*rim*rim)*ao*cover;\n    if(finish==8 || finish==5 || finish==9 || finish==21 || finish==11)\n        indirect*=.317;\n    result+=c*mix(vec3(1.03,.841,.646),vec3(.838,.932,1.15),sky)*indirect;\n    if(finish==3 || finish==15){\n        float gloss=pow(sat(dot(n,normalize(eye+sun))),23.);\n        result+=vec3(1,.826,.516)*(.048+.744*gloss)*lit;\n        float glint=sat(dot(n,normalize(eye+vec3(.432,.746,.514))));\n        result+=mix(vec3(.034,.048,.072),vec3(.29,.195,.059),float(finish==3))\n              *ao*(.041+.88*pow(glint,16.)+.137*rim*rim)*cover;\n    }\n    if(finish==17) result+=vec3(.354,.128,.023)*(1.+.153*sin(phase*21.+world.x*8.+world.y*5.));\n    if(span<36.) result+=firelight(n)*(c+.185)*(1.-smoothstep(19.,36.,span));\n    return result;\n}\n\nvoid main(){\n    vec3 radiance=reliefColor();\n    vec2 projected=live.xy-live.z*sun.xy/sun.z;\n    vec2 sky=projected*.059;\n    float puff=flow(sky,vec2(.721,-.208),phase*3./6.28318531);\n    float veil=flow(sky*2.04+vec2(.271,.295),vec2(1.431,-.524),phase*3./6.28318531);\n    float cloud=smoothstep(.534,.809,puff*.745+veil*.255);\n    if(finish!=17 && finish!=18)\n        radiance*=mix(vec3(1.),vec3(.747,.799,.914),cloud*(.19+.81*smoothstep(9.,64.,span)));\n    vec3 mapped=pow(max(radiance,vec3(.000001)),vec3(.455));\n    mapped=mapped*.974+vec3(.014,.022,.04);\n    mapped=mix(mapped,vec3(1.),sat(max(mapped.r,max(mapped.g,mapped.b))-1.)*.38);\n    float fade=max(smoothstep(112.,138.7,abs(live.x)),smoothstep(75.,94.6,abs(live.y)));\n    mapped=mix(mapped,vec3(.03137,.09804,.19216),fade);\n    float contact=(finish==1 || finish==2)?1.-.91*smoothstep(.45,.92,detail.z):1.;\n    if(finish==4 && detail.y<0.)contact=.24;\n    pixel=vec4(clamp(mapped,0.,1.),contact);\n}\n","finish":"in vec2 uv;\nuniform sampler2D scene;\nuniform sampler2D distanceMap;\nuniform float planeScale;\nuniform float depthSpan;\nlayout(location=0) out vec4 pixel;\n\nfloat slope(float a,float b){\n    return abs(a)<abs(b)?a:-b;\n}\n\nfloat contact(vec2 stepSize,float z){\n    float ratio=depthSpan/planeScale;\n    vec2 dx=vec2(stepSize.x,0);\n    vec2 dy=vec2(0,stepSize.y);\n    vec2 grad=vec2(slope(z-texture(distanceMap,uv+dx).r,z-texture(distanceMap,uv-dx).r),\n                   slope(z-texture(distanceMap,uv+dy).r,z-texture(distanceMap,uv-dy).r))*ratio;\n    vec3 normal=normalize(vec3(-grad,1.));\n    float spread=clamp(.464/planeScale,8.,64.);\n    vec2 axis=vec2(.89,.456);\n    float total=0.;\n    for(int i=0;i<24;++i){\n        float u=(float(i)+.75)/24.;\n        vec2 q=round(axis*(1.31+u*u*spread));\n        vec3 delta=vec3(q,(z-texture(distanceMap,uv+q*stepSize).r)*ratio);\n        float magnitude=length(delta);\n        float angle=max(0.,dot(delta,normal)/max(magnitude,.001)-.106);\n        float shadow=(1.-smoothstep(.178*spread,spread*2.06,magnitude));\n        total+=angle*shadow;\n        axis=mat2(-.7373689,.6754903,-.6754903,-.7373689)*axis;\n    }\n    return clamp(total*.124,0.,.746);\n}\n\nvoid main(){\n    vec2 stepSize=1./vec2(textureSize(scene,0));\n    float z=texture(distanceMap,uv).r;\n    vec4 color=texture(scene,uv);\n    vec3 base=color.rgb;\n    float occ=contact(stepSize,z)*color.a;\n    vec3 shade=base*(vec3(1)-occ*vec3(.798,.753,.639));\n    float luma=dot(shade,vec3(.254,.629,.117));\n    shade=mix(vec3(luma),shade,.943);\n    vec3 grade=shade*(1.+.078*(1.-luma))-.022;\n    grade=mix(grade,vec3(.109,.144,.181),.157*(1.-smoothstep(.126,.426,luma)));\n    grade+=vec3(.015,.012,.004)*smoothstep(.42,.78,luma);\n    pixel=vec4(clamp(grade,0.,1.),1.);\n}\n","volume":"layout(location=0) in vec3 position;\nlayout(location=5) in vec2 profile;\nlayout(location=6) in vec4 placement;\nlayout(location=7) in vec3 size;\nlayout(location=8) in vec3 tint;\nuniform mat4 viewProjection;\nuniform vec3 ray;\nout vec3 entry;\nflat out vec3 travel;\nflat out vec3 mixture;\nflat out vec3 cloud;\nvoid main(){\n    entry=position;\n    travel=ray/size;\n    cloud=tint*(255./128.);\n    mixture=vec3(profile.x/1024.,profile.y/128.,dot(placement.xy,vec2(4.723,18.714)));\n    gl_Position=viewProjection*vec4(placement.xyz+size*position,1.);\n}\n","density":"in vec3 entry;\nflat in vec3 travel;\nflat in vec3 mixture;\nflat in vec3 cloud;\nuniform sampler2D distanceMap;\nuniform float depthSpan;\nuniform vec2 viewport;\nuniform float phase;\nuniform float span;\nlayout(location=0) out vec4 pixel;\n\nfloat hash(vec3 xyz){\n    xyz=fract(xyz*vec3(.1993,.1531,.1078));\n    xyz+=dot(xyz,xyz.yzx+34.138);\n    return fract((xyz.y+xyz.x)*xyz.z);\n}\n\nfloat billows(vec3 at){\n    vec3 p=floor(at);\n    vec3 f=fract(at);\n    f=f*f*(3.-2.*f);\n    vec4 r=mix(vec4(hash(p),hash(p+vec3(0,1,0)),hash(p+vec3(0,0,1)),hash(p+vec3(0,1,1))),\n               vec4(hash(p+vec3(1,0,0)),hash(p+vec3(1,1,0)),hash(p+vec3(1,0,1)),hash(p+vec3(1))),f.x);\n    vec2 col=mix(r.xz,r.yw,f.y);\n    return mix(col.x,col.y,f.z);\n}\n\nvoid main(){\n    float z=texture(distanceMap,gl_FragCoord.xy/viewport).r;\n    float length3=(z-gl_FragCoord.z)*depthSpan;\n    if(length3<=0.) discard;\n    vec3 edge=mix(vec3(-.36,-.512,-.024),vec3(.916,.353,1.026),greaterThan(travel,vec3(0.)));\n    vec3 exits=abs(edge-entry)/max(abs(travel),vec3(.000001));\n    float segment=min(length3,min(exits.x,min(exits.y,exits.z)));\n    float scale=length(travel);\n    float stepSize=segment*scale/24.;\n    vec3 delta=travel*(segment/24.);\n    vec3 p=entry+delta*.5;\n    float seed=mixture.z;\n    float kind=mixture.x;\n    float jet=kind<.5?.043:(kind<1.5?.078:(kind<2.5?.112:.221));\n    float lift=phase*(kind>1.5?35.:21.)+seed;\n    float bend=phase*8.+seed;\n    float wind=.466+.111*cos(phase*5.+seed)+.057*sin(bend);\n    float mist=step(2.5,kind);\n    vec3 offset=vec3(cos(phase*9.+seed),sin(phase*9.+seed),sin(phase*11.+seed));\n    float density=0., light=0.;\n    for(int i=0;i<24;++i){\n        float h=p.z;\n        vec3 q=p;\n        float cloudlet=lift-h*16.75;\n        float gust=sin(bend-h*8.);\n        q.xy-=vec2(wind,-.117)*h*h*(1.-.61*mist);\n        q.x-=h*(.068*gust+.03*sin(cloudlet));\n        q.y+=h*(.075*cos(bend-h*6.873)+.028*sin(cloudlet*2.+seed));\n        float width=jet+(.151+.042*sin(cloudlet)+.016*sin(cloudlet*2.+seed))*h;\n        float r=dot(q.xy,q.xy)/(width*width);\n        if(r<2.7){\n            vec3 e=vec3(q.xy*8.33,h*8.)+offset+vec3(.007*seed,-.017*seed,.0031*seed);\n            float puff=billows(e)+.538*billows(e*2.54-offset*1.127);\n            float shape=smoothstep(.0,.892,1.06-r+.84*(puff-.74));\n            float life=smoothstep(-.021,.079,h)*(1.-smoothstep(.165,.984,h));\n            float billow=.544+.262*sin(cloudlet+1.42*puff)+.417*puff;\n            float opacity=stepSize*life*shape*billow/(jet+.226*h);\n            density+=opacity;\n            light+=opacity*(.781+.21*h+.166*puff-.526*q.x);\n        }\n        p+=delta;\n    }\n    float opacity=(1.-exp(-density*mixture.y))*(1.-smoothstep(12.,29.,span));\n    vec3 color=cloud*clamp(light/max(density,.0001),.72,1.18);\n    pixel=vec4(color*opacity,opacity);\n}\n","viewport":"out vec2 uv;\nvoid main(){\n    uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);\n    gl_Position=vec4(uv*2.-1.,0.,1.);\n}\n","anchors":[{"id":"Tomb","kind":"major","position":[0,0,2.5],"rise":3.94,"view":[14,29,23]},{"id":"Helianor","kind":"major","position":[-63,-14,1.42],"rise":3.49,"view":[-23,28,24]},{"id":"KaraZar","kind":"major","position":[55,8,2.22],"rise":2.75,"view":[19,34,24]},{"id":"Manorpas","kind":"major","position":[-4,-41.8,0.87],"rise":0.92,"view":[9,37,18.3]},{"id":"Brinnholm","kind":"major","position":[-48,41.7,0.97],"rise":0.38,"view":[161,39,20.7]},{"id":"Azhar","kind":"major","position":[76.4,-31.4,1.02],"rise":0.83,"view":[56,39,18.7]},{"id":"Delta","kind":"site","position":[-62.5,-44.8,0.73],"rise":0.48,"view":[13,42,16]},{"id":"Barracks","kind":"site","position":[-49,7,3.2],"rise":1.28,"view":[22,34,13]},{"id":"EastWatch","kind":"site","position":[37.6,-4.6,1.8],"rise":1.27,"view":[151,39,11]},{"id":"WestWatch","kind":"site","position":[-37,5.8,1.74],"rise":1.27,"view":[23,39,11]},{"id":"Ouroboros","kind":"site","position":[-75,23,2.88],"rise":0.72,"view":[26,43,9.7]},{"id":"AshRuins","kind":"site","position":[44.2,-3.5,1.96],"rise":0.51,"view":[155,52,10]},{"id":"PassWest","kind":"site","position":[-7,40,4.7],"rise":1.13,"view":[147,44,12.4]},{"id":"PassEast","kind":"site","position":[6.7,39.7,4.75],"rise":1.21,"view":[38,45,12.9]},{"id":"SaltWells","kind":"site","position":[44,32,2.45],"rise":0.82,"view":[20,41,10]},{"id":"Fork","kind":"site","position":[51.5,-29,1.91],"rise":0.88,"view":[-12,44,9.3]},{"id":"Canyon","kind":"site","position":[58.5,-13,2.2],"rise":1.02,"view":[175,45,8.2]},{"id":"Camp","kind":"major","position":[-17,-40,1.03],"rise":0.24,"view":[11,41,8.3]},{"id":"WestPort","kind":"site","position":[-86.5,-16,1.3],"rise":0.39,"view":[-62,43,15]},{"id":"Cove","kind":"site","position":[-93,10.3,1.17],"rise":0.39,"view":[-60,42,15.5]},{"id":"HighGate","kind":"site","position":[69.5,44.5,6.45],"rise":0.76,"view":[156,41,8.1]},{"id":"Valaris","kind":"realm","position":[-71,14,2.27],"rise":0,"view":[5,57,120]},{"id":"Kairos","kind":"realm","position":[67,-12,6.1],"rise":0,"view":[1,56,118]},{"id":"NorthBasin","kind":"basin","position":[2,29,0],"rise":0,"view":[3,60,86]},{"id":"SouthBasin","kind":"basin","position":[0,-29.5,0],"rise":0,"view":[4,62,82]},{"id":"Erna","kind":"feature","position":[-70,-13,0.8],"rise":0,"view":[-7,54,72]},{"id":"Tir","kind":"feature","position":[51,15.2,1.64],"rise":0,"view":[1,52,50]},{"id":"WhiteRange","kind":"feature","position":[74,32,9.03],"rise":0,"view":[-19,47,75]},{"id":"SaltSteppe","kind":"feature","position":[36,37,1.63],"rise":0,"view":[1,52,50]},{"id":"KingsRoad","kind":"feature","position":[-41,-35,1.62],"rise":0,"view":[3,54,84]},{"id":"Melovka","kind":"feature","position":[-21.53,-39.73,1.21],"rise":0,"view":[4,38,13.7]},{"id":"NorthPass","kind":"feature","position":[0,40,1.2],"rise":1.16,"view":[172,54,37]},{"id":"SouthPass","kind":"feature","position":[6,-40.4,1.68],"rise":0,"view":[4,50,55]}]};
+function invertOrtho(matrix) {
+  const out = new Float32Array(16);
+  for (let j = 0; j < 3; ++j) {
+    const size = matrix[j] ** 2 + matrix[j + 4] ** 2 + matrix[j + 8] ** 2;
+    for (let i = 0; i < 3; ++i) {
+      const k = matrix[i * 4 + j] / size;
+      out[j * 4 + i] = k;
+      out[12 + i] -= k * matrix[12 + j];
+    }
+  }
+  out[15] = 1;
+  return out;
+}
+
+function sampleGrid(shadowOnly) {
+  const fbo = gl.createFramebuffer();
+  const z = gl.createTexture(),
+    motion = gl.createTexture();
+  const color = shadowOnly ? null : gl.createTexture();
+  const normal = shadowOnly ? null : gl.createTexture();
+  let width = 0,
+    height = 0,
+    inverse;
+
+  function attach(texture, slot, format, channels, type = gl.UNSIGNED_BYTE) {
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, format, width, height, 0, channels, type, null);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, slot, gl.TEXTURE_2D, texture, 0);
+  }
+  function bind(w, h, matrix) {
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fbo);
+    gl.viewport(0, 0, w, h);
+    inverse = invertOrtho(matrix);
+    if (w !== width || h !== height) {
+      width = w;
+      height = h;
+      attach(z, gl.DEPTH_ATTACHMENT, gl.DEPTH_COMPONENT24, gl.DEPTH_COMPONENT, gl.UNSIGNED_INT);
+      if (shadowOnly) {
+        attach(motion, gl.COLOR_ATTACHMENT0, gl.RGBA8, gl.RGBA);
+        gl.drawBuffers([gl.COLOR_ATTACHMENT0]);
+      } else {
+        attach(color, gl.COLOR_ATTACHMENT0, gl.RGBA8, gl.RGBA);
+        attach(motion, gl.COLOR_ATTACHMENT1, gl.RGBA8, gl.RGBA);
+        attach(normal, gl.COLOR_ATTACHMENT2, gl.RG8, gl.RG);
+        gl.drawBuffers([gl.COLOR_ATTACHMENT0, gl.COLOR_ATTACHMENT1, gl.COLOR_ATTACHMENT2]);
+      }
+      gl.bindTexture(gl.TEXTURE_2D, null);
+      if (gl.checkFramebufferStatus(gl.FRAMEBUFFER) !== gl.FRAMEBUFFER_COMPLETE)
+        throw Error('Atlas visibility target');
+    }
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  }
+  function draw(uniforms, sample) {
+    sample(3, z, uniforms.surfaceDepth);
+    sample(4, motion, uniforms.surfaceWind);
+    gl.uniformMatrix4fv(uniforms.inverseCapture, false, inverse);
+    if (!shadowOnly) {
+      sample(5, color, uniforms.surfaceColor);
+      sample(6, normal, uniforms.surfaceNormal);
+    }
+    gl.bindVertexArray(null);
+    gl.drawArrays(gl.POINTS, 0, width * height);
+  }
+  return { bind, draw };
+}
+
+function surfaceSamples(preamble, sample) {
+  const prefix = preamble + '#define ATLAS_SOLID\n';
+  const record = prefix + '#define ATLAS_STORE\n';
+  const depth = record + '#define ATLAS_SHADOW\n';
+  const replay = prefix + '#define ATLAS_REPLAY\n';
+  const store = program(record + regionalArt.store, record + regionalArt.pixel);
+  const cast = program(depth + regionalArt.store, depth + regionalArt.pixel);
+  const show = program(replay + regionalArt.replay, replay + regionalArt.pixel);
+  const project = program(
+    prefix + '#define ATLAS_SHADOW\n' + regionalArt.replay,
+    preamble + 'void main(){}',
+  );
+  const film = sampleGrid(false),
+    light = sampleGrid(true);
+  const margin = 1.36;
+  const limit = Math.min(gl.getParameter(gl.MAX_TEXTURE_SIZE), 6144);
+  let held = null,
+    lamp = null;
+  const axes = new Float32Array(4);
+  function covers(view, eye, center, w, dw, dh) {
+    if (!held || held.dw !== dw || held.dh !== dh) return false;
+    const tilt = Math.hypot(...difference(eye, held.eye));
+    if (tilt > Math.min(0.043, (0.52 * w) / dw)) return false;
+    const m = held.clip,
+      inverse = invertOrtho(view);
+    const axis = (k, j) =>
+      m[k] * inverse[j] + m[k + 4] * inverse[j + 1] + m[k + 8] * inverse[j + 2];
+    const reach = Math.min(
+      1,
+      (Math.abs(center[2]) + Math.abs(inverse[6]) + 24) / Math.max(0.001, Math.abs(inverse[10])),
+    );
+    const extent = (k) =>
+      Math.abs(m[k] * center[0] + m[k + 4] * center[1] + m[k + 8] * center[2] + m[k + 12]) +
+      Math.abs(axis(k, 0)) +
+      Math.abs(axis(k, 4)) +
+      Math.abs(axis(k, 8)) * reach +
+      (0.32 * (k ? dw / dh : 1)) / held.width;
+    if (Math.max(extent(0), extent(1)) > 0.996) return false;
+    axes[0] = (axis(0, 0) * held.nx) / dw;
+    axes[1] = (axis(0, 4) * held.nx) / dh;
+    axes[2] = (axis(1, 0) * held.ny) / dw;
+    axes[3] = (axis(1, 4) * held.ny) / dh;
+    const spacing = (held.width * dw) / (w * held.nx);
+    return spacing >= 0.38 && spacing * (1 + Math.abs(axes[1]) * spacing) < 0.91;
+  }
+  function prepare(view, eye, center, w, dw, dh, work, layers, draw) {
+    const density = Math.min(1.96, Math.sqrt(12000000 / (dw * dh)), limit / Math.max(dw, dh));
+    if (density <= 1.4 || work <= Math.max(9000000, dw * dh * 8)) {
+      held = null;
+      return false;
+    }
+    if (covers(view, eye, center, w, dw, dh)) return false;
+    const padding = Math.min(margin, 1.08 + (4 * w) / dw);
+    const guard = Math.min(held && w < held.span * 0.96 ? 1.0625 : padding, density * 0.84);
+    const clip = [...view];
+    for (let i = 0; i < 16; i += 4) {
+      clip[i] /= guard;
+      clip[i + 1] /= guard;
+    }
+    const nx = Math.round(dw * density),
+      ny = Math.round(dh * density);
+    held = { dw, dh, eye, clip, nx, ny, span: w, width: w * guard };
+    axes.set([nx / (dw * guard), 0, 0, ny / (dh * guard)]);
+    film.bind(nx, ny, clip);
+    gl.useProgram(store.obj);
+    gl.uniform3fv(store.u.eye, eye);
+    gl.uniformMatrix4fv(store.u.viewProjection, false, clip);
+    sample(1, layers[0], store.u._SurfaceColors, gl.TEXTURE_2D_ARRAY);
+    sample(2, layers[1], store.u._SurfaceRelief, gl.TEXTURE_2D_ARRAY);
+    draw(true, 'grove', true);
+    return true;
+  }
+  function sunlight(center, radius, matrix, work, draw) {
+    const texel = (2 * radius) / shadowSize;
+    if (texel < 0.027 || work <= Math.max(6000000, shadowSize * shadowSize * 1.2)) {
+      lamp = null;
+      return { center, radius, matrix };
+    }
+    const shift =
+      lamp &&
+      Math.max(
+        ...[0, 1].map((k) => Math.abs(matrix[k + 12] * radius - lamp.matrix[k + 12] * lamp.radius)),
+      );
+    if (lamp && radius >= lamp.radius * 0.77 && shift + radius <= lamp.radius * 1.22) return lamp;
+    lamp = { center: [...center], radius, matrix };
+    light.bind(shadowSize, shadowSize, matrix);
+    gl.useProgram(cast.obj);
+    gl.uniformMatrix4fv(cast.u.viewProjection, false, matrix);
+    draw(lamp);
+    return lamp;
+  }
+  function shadow(matrix, phase) {
+    gl.useProgram(project.obj);
+    gl.uniformMatrix4fv(project.u.viewProjection, false, matrix);
+    gl.uniform1f(project.u.phase, phase);
+    light.draw(project.u, sample);
+  }
+  function display(lighting) {
+    lighting(show);
+    gl.uniform4fv(show.u.captureAxes, axes);
+    gl.uniform1i(show.u.samples, 1);
+    gl.uniform2f(show.u.viewport, held.dw, held.dh);
+    film.draw(show.u, sample);
+  }
+  return {
+    margin,
+    prepare,
+    sunlight,
+    display,
+    shadow,
+    get points() {
+      return held ? held.nx * held.ny : 0;
+    },
+    get cachedShadow() {
+      return !!lamp;
+    },
+  };
+}
+
+const regionalArt = {"vertex":"layout(location=0) in vec3 position;\nlayout(location=1) in vec3 pigment;\nlayout(location=2) in float material;\nlayout(location=3) in vec3 direction;\nlayout(location=4) in float shelter;\nlayout(location=5) in vec2 profile;\nlayout(location=6) in vec4 placement;\nlayout(location=7) in vec3 size;\nlayout(location=8) in vec3 tint;\n\nuniform mat4 viewProjection;\nuniform mat4 sunlight;\nuniform float phase;\nuniform int shadowPass;\nout vec3 world;\nout vec3 live;\nout vec3 lookup;\nout vec3 ink;\nout vec3 smoothNormal;\nout vec3 detail;\nflat out int finish;\n\nmat2 turn(float angle){\n    float c=cos(angle),s=sin(angle);\n    return mat2(c,s,-s,c);\n}\n\nfloat wind(vec2 p){\n    float t=phase*14.-dot(p,vec2(1.91,-.736));\n    return sin(t)+.49*sin(phase*27.-dot(p,vec2(3.58,-1.05)))+.217*sin(phase*51.-p.x*8.331);\n}\n\nvec3 vessel(vec3 p,float seed){\n    float radius=detail.x;\n    float bearing=phase*sign(radius);\n    float a=phase*12.+seed;\n    float b=phase*17.-1.86*seed;\n    if(finish==4){\n        float band=fract(detail.y)*128.;\n        float v=(mod(band,16.)-4.)*.25;\n        float u=floor(detail.y)/64.;\n        float chop=sin(u*57.-phase*13.+v+seed)+.67*cos(u*39.-phase*8.+v*.7);\n        p.y+=chop*(.012+.023*u)+.013*sin(phase*11.-u*81.+.53*seed);\n        p.z+=.005*chop+.006*sin(p.x*18.7+phase*25.);\n        detail=vec3(u,v,2.+floor(band/16.));\n    }else{\n        if(finish==14){\n            float belly=smoothstep(.56,1.,p.z)*(1.-smoothstep(1.02,1.6,p.z));\n            p.x+=belly*max(0.,1.-abs(p.y)*2.)*.021*sin(phase*25.+.56*seed);\n            if(detail.y>.5) p.y+=.147*max(0.,-p.x-.09)*sin(phase*37.+seed+8.*p.x);\n        }\n        p.yz=turn(.037*sin(a)+.016*sin(b))*p.yz;\n        p.xz=turn(.013*cos(b)+.009*sin(a))*p.xz;\n        p.z+=.016*sin(a+.827)+.009*cos(b);\n    }\n    p.y-=radius;\n    p.xy=turn(bearing)*p.xy;\n    return p;\n}\n\nvec3 soaring(vec3 p){\n    bool eagle=detail.y>1.5;\n    float seed=placement.w;\n    float rate=eagle?4.:6.;\n    float orbit=phase*rate+.087*sin(phase*7.+seed)+.157*sin(phase*3.-seed*2.271);\n    float speed=rate+.609*cos(phase*7.+seed)+.471*cos(phase*3.-seed*2.271);\n    float arc=1.68*seed+6.*phase;\n    float swell=phase*11.-1.43*seed;\n    float radius=13.17+1.079*sin(arc)+.68*cos(swell);\n    float slide=6.474*cos(arc)-7.48*sin(swell);\n    float bank=-.236-.09*cos(arc)-.039*sin(swell);\n    float beat=phase*(eagle?115.:149.)+seed*11.;\n    float cruise=sin(phase*(eagle?9.:16.)+seed*3.39)+.34*cos(phase*27.-seed);\n    float flap=eagle?smoothstep(.58,1.08,cruise):smoothstep(-.31,.294,cruise);\n    if(mod(detail.y,2.)>.5){\n        float signY=sign(detail.x);\n        float spanY=abs(detail.x);\n        float fold=smoothstep(.38,.55,spanY);\n        float sweep=sin(beat);\n        float stroke=(.784*sweep+.116*sin(2.*beat-.5))*flap;\n        float hand=fold*((-.186-.338*cos(beat)-.18*sweep)*flap-.061);\n        vec2 wrist=vec2(.451*signY,.11);\n        p.yz=turn(signY*hand)*(p.yz-wrist)+wrist;\n        p.x-=.109*fold*flap*max(0.,cos(beat))*(spanY-.413);\n        float inner=smoothstep(.043,.162,spanY);\n        vec2 shoulder=vec2(.056*signY,.047);\n        float attack=inner*(stroke+.044+.068*sin(arc));\n        p.yz=turn(signY*attack)*(p.yz-shoulder)+shoulder;\n    }\n    float gust=phase*12.+seed;\n    float air=phase*19.+seed*.871;\n    float altitude=1.28*sin(gust)+.44*sin(air);\n    float climb=15.36*cos(gust)+8.36*cos(air);\n    p.yz=turn(bank)*p.yz;\n    p.xz=turn(atan(climb,radius*speed))*p.xz;\n    p.xy=turn(atan(-slide,radius*speed))*p.xy;\n    p.y-=radius;\n    p.xy=turn(orbit)*p.xy;\n    p.z+=altitude-.053*flap*sin(beat-.72);\n    finish=25;\n    return p;\n}\n\nvec3 petal(vec3 p, float seed){\n    float a=detail.x*39.;\n    float frequency=6.+floor(6.*detail.x);\n    float age=fract(seed+detail.x*7.+phase*frequency/6.2831853);\n    float height=-detail.y;\n    vec2 branch=vec2(cos(a),sin(a))*(.558+.217*cos(a*7.));\n    vec3 f=p-vec3(branch,height);\n    float lift=age*age*(1.8-.8*age);\n    float flutter=a+phase*41.+sin(a+age*17.);\n    f.z*=3.;\n    f.yz=turn(1.1*sin(flutter))*f.yz;\n    f.xy=turn(a+phase*29.+2.69*age)*f.xy;\n    f.z/=3.;\n    smoothNormal.xy=turn(a+phase*29.)*smoothNormal.xy;\n    f*=smoothstep(.013,.103,age)*(1.-smoothstep(.874,.995,age));\n    vec2 drift=vec2(.39,-.19)*age+vec2(.212*sin(a+age*9.3),.169*cos(a+age*14.))*sin(3.14159*age);\n    return f+vec3(branch+drift,height*(1.-lift)+.019*sin(flutter));\n}\n\nvec3 snow(vec3 p, float seed){\n    vec3 center=vec3(floor(p.xy*32.+.5)/32.,detail.y);\n    float strand=detail.x*119.38+seed;\n    float cycles=5.+floor(5.*detail.x);\n    vec2 snowCell=floor(placement.xy*64.+.5)/64.;\n    float start=fract(detail.x*119.375+dot(snowCell,vec2(.75,1.4375)));\n    float age=fract(phase*cycles/6.28318531+(floor(start*1440.)+.5)/1440.);\n    float storm=.444+.556*sin(phase*5.-seed*.039);\n    float weight=smoothstep(.0,.096,age)*(1.-smoothstep(.893,1.,age));\n    float gale=placement.x>40.?-1.:1.;\n    float depth=age*detail.y;\n    float swirl=phase*17.+strand*1.362;\n    vec2 drift=vec2(gale,-.3)*(.274*depth+.081*storm);\n    drift+=vec2(.057*cos(swirl)+.026*sin(strand+phase*7.),.079*sin(strand+phase*11.));\n    vec3 fall=center+vec3(drift,-depth+.037*sin(swirl));\n    float amount=.869+.158*storm;\n    finish=26;\n    return fall+(p-center)*weight*amount;\n}\n\nvoid main(){\n    world = position;\n    ink = pigment;\n    int packedId=int(material+.5);\n    finish=packedId&31;\n    int motion=packedId>>5;\n    smoothNormal = direction;\n    detail = vec3(profile / vec2(1024., 128.), shelter);\n    vec3 p=position;\n    float flutter=1.;\n    if(size.x > .0){\n        mat2 orient=turn(placement.w);\n        world *= size;\n        world.xy = orient * world.xy;\n        world += placement.xyz;\n        float seed=dot(placement.xy,vec2(.757,1.426));\n        if(motion==7 && finish==9) p=petal(p,seed);\n        if(motion==7 && finish==19) p=snow(p,seed);\n        if(motion==3)\n            p=vessel(p,seed);\n        if(motion==4)\n            p=soaring(p);\n        if(motion==5){\n            float age=fract((6.+floor(4.*detail.x))*phase/6.2831853+detail.x+fract(seed*.714));\n            float lift=detail.y*(1.-(1.-age)*(1.-age));\n            float angle=detail.x*78.34;\n            p*=smoothstep(0.,.08,age)*(1.-smoothstep(.64,1.,age));\n            p.xy+=.21*vec2(cos(angle),sin(angle));\n            p.x+=lift*(.259+.088*sin(angle+age*6.9)+.05*cos(seed+phase*15.));\n            p.y+=lift*.139*cos(angle*3.07+age*6.1);\n            p.z+=lift;\n        }\n        if(motion==6){\n            float h=max(0.,p.z-detail.x);\n            float jet=phase*81.+seed*.923+p.x*7.3+p.y*13.4-h*6.;\n            float flame=.968+.168*sin(jet)+.114*cos(phase*53.-h*5.+seed-p.x*11.39);\n            p.x+=h*h*(.129+.139*sin(jet)+wind(placement.xy)*.121);\n            p.y+=h*h*.103*cos(jet*2.);\n            p.z+=h*(flame-1.);\n            ink*=.915+.141*flame;\n        }\n        p*=size;\n        if(motion==1){\n            float speed=6.+floor(2.97*fract(seed*4.571));\n            float angle=phase*speed+.074*sin(phase*9.+seed)+.137*sin(phase*4.+seed);\n            if(detail.y>0.) angle=phase*detail.y+.026*sin(phase*7.+seed);\n            if(detail.y < -1.5){\n                float cycle=fract((phase*(2.+floor(2.*fract(seed*.371))))/6.2831853+seed*.028);\n                float stroke=smoothstep(.064,.406,cycle)-smoothstep(.589,.957,cycle);\n                float lift=.387*stroke;\n                if(detail.y> -2.5){\n                    p.z+=size.z*detail.x*lift;\n                }else{\n                    vec2 pivot=vec2(-.142,.324);\n                    float radius=.060;\n                    float travel=2.*lift;\n                    if(detail.y< -3.5){\n                        radius=.044;\n                        pivot=vec2(detail.y< -4.5?.491:-.112,1.05);\n                    }\n                    if(detail.y< -5.5){\n                        pivot=vec2(.564,.366);\n                        radius=.029;\n                        travel=-lift;\n                        p.z+=lift*size.z;\n                        pivot.y+=lift;\n                    }\n                    pivot*=size.xz;\n                    angle=travel/radius;\n                    p.xz=turn(angle)*(p.xz-pivot)+pivot;\n                    smoothNormal.xz=turn(angle)*smoothNormal.xz;\n                }\n            }else if(detail.y<0.){\n                angle=.053*sin(phase*11.)+.014*sin(phase*7.);\n                if(abs(detail.x)>.01){\n                    vec2 joint=vec2(detail.x*size.x,0.);\n                    p.xz+=turn(angle)*joint-joint;\n                }else{\n                    p.xz=turn(angle)*p.xz;\n                    smoothNormal.xz=turn(angle)*smoothNormal.xz;\n                }\n            }else{\n                float hub=detail.x*size.z;\n                p.xz=turn(angle)*(p.xz-vec2(0.,hub))+vec2(0.,hub);\n                smoothNormal.xz=turn(angle)*smoothNormal.xz;\n            }\n        }\n        if(motion==2) flutter=size.x;\n        p.xy=orient*p.xy;\n        p+=placement.xyz;\n        ink *= tint * (255. / 128.);\n        smoothNormal /= size;\n        smoothNormal.xy = orient * smoothNormal.xy;\n        smoothNormal /= max(.00001, length(smoothNormal));\n        if(motion!=3 && (finish==9 || finish==21 || finish==11)){\n            float weight=smoothstep(.015,1.12,position.z);\n            if(motion==0 && detail.y>2.5) weight=3.1*smoothstep(.012,.94,-position.z);\n            p.xy+=vec2(1.,-.344)*(.024*size.z*weight*wind(placement.xy));\n        }\n        if(finish == 9 || finish == 21)\n            detail.z *= .63 + .37 * smoothstep(.12, .88, position.z);\n        if(finish == 16 || finish == 23){\n            detail.z *= .41 + .59 * smoothstep(-.11, .78, position.z);\n            float flex=smoothstep(-.04,1.08,position.z);\n            p.xy+=vec2(1.,-.26)*(.135*size.z*flex*wind(world.xy));\n        }\n    }\n    if(motion==2){\n        float u=detail.x;\n        float strength=detail.y*flutter*u;\n        float seed=3.09*world.y+world.z*1.6;\n        float ripple=phase*34.-u*7.67+seed;\n        float wave=.148*sin(ripple)+.058*sin(phase*53.-u*13.41+seed);\n        p.y+=strength*(wave+.069*wind(world.xy));\n        p.z+=strength*(.043*sin(ripple-1.226)+.021*sin(phase*19.-u*5.46+seed));\n        p.x-=strength*wave*wave*.823;\n    }\n    if(motion==0 && finish==4 && detail.y<0.){\n        float s=-.125-detail.y;\n        float rush=sin(phase*31.-s*19.374+detail.x*2.369);\n        float spray=cos(phase*45.-s*31.426+detail.x*12.87);\n        p.z+=s*(1.-s)*(1.-detail.x*detail.x)*(.051*rush+.036*spray);\n    }else if(motion==0 && finish==4){\n        float fast=sin(phase*38.-detail.y*36.+detail.x*4.51);\n        float wave=cos(phase*49.-detail.y*57.-detail.x*15.);\n        p.z+=(fast*.022+wave*.013)*(1.-detail.x*detail.x)*(1.-smoothstep(.04,1.,detail.y));\n        p.x+=.009*cos(phase*42.-detail.y*33.+detail.x*6.61);\n    }else if(motion==7 && finish==20){\n        float age=fract(detail.x+phase*(43.+floor(27.*(1.-detail.y*2.9)))/6.2831853);\n        p.z+=4.*detail.y*age*(1.-age)-.054;\n        p.xy+=vec2(.168*sin(detail.x*171.),-.094-.191*detail.x)*(age-.5);\n    }else if(finish==20){\n        p.z+=.009*sin(dot(p.xy,vec2(32.,14.))+phase*63.)+.006*sin(p.y*51.-phase*35.);\n    }else if(finish==22){\n        float f=detail.y;\n        p.xy+=vec2(.0023,.0059)*sin(p.x*43.+13.6*f-phase*84.)*(.46+f);\n        p.y+=.009*cos(18.45*f+6.*p.x-phase*117.)*f;\n    }else if(finish==1){\n        float depth=smoothstep(.031,.57,-detail.x);\n        float surf=1.-smoothstep(.219,1.359,-detail.x);\n        float curl=9.12*max(-detail.x,0.)+phase*6.+.64*sin(p.x*3.139+p.y*1.917+phase*3.);\n        p.z+=surf*(1.-detail.z)*(.019*sin(curl)+.0051*cos(curl*2.+.117));\n        p.z+=depth*(.012*sin(dot(p.xy,vec2(1.217,2.756))-phase*13.)+.008*cos(p.y*4.517+phase*18.));\n    }\n    live=p;\n    lookup = (sunlight * vec4(live,1.)).xyz * .5 + .5;\n    gl_Position = viewProjection * vec4(live,1.);\n    if(shadowPass!=0 && (finish==4 || finish==20 || finish==26)) gl_Position=vec4(2.,2.,2.,1.);\n}\n","pixel":"in vec3 world;\nin vec3 live;\nin vec3 lookup;\nin vec3 ink;\nin vec3 smoothNormal;\nin vec3 detail;\nflat in int finish;\nuniform vec3 eye;\nuniform vec3 sun;\nuniform sampler2DShadow shade;\nuniform sampler2DArray _SurfaceColors;\nuniform sampler2DArray _SurfaceRelief;\nuniform float footprint;\nuniform float span;\nuniform float phase;\nuniform mat4 fires[12];\nuniform sampler2D fireCells;\nlayout(location=0) out vec4 pixel;\n#ifdef ATLAS_STORE\nin float bend;\nflat in vec2 anchor;\n#ifndef ATLAS_SHADOW\nlayout(location=1) out vec4 motion;\nlayout(location=2) out vec2 octNormal;\n#endif\n\nvec4 breeze(){\n    vec2 source=bend<0.?world.xy:anchor;\n    vec3 shifts=vec3(dot(source,vec2(1.91,-.736)),dot(source,vec2(3.58,-1.05)),source.x*8.331);\n    return vec4(fract(shifts/6.28318531),(128.+800.*bend)/255.);\n}\n#endif\n#ifdef ATLAS_REPLAY\nflat in vec2 projectedPixel;\nuniform vec4 captureAxes;\nuniform int samples;\n#ifndef GL_ES\nuniform mat4 sampleU;\nuniform mat4 sampleV;\n#endif\n#endif\n\n#ifndef ATLAS_SHADOW\nfloat sat(float v){\n    return clamp(v,0.,1.);\n}\n\nfloat hash21(vec2 p){\n    vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));\n    a+=dot(a,a.yzx+33.33);\n    return fract((a.x+a.y)*a.z);\n}\n\nfloat grain(vec2 p){\n    vec2 cell=floor(p),f=fract(p);\n    f=f*f*(3.-2.*f);\n    return mix(mix(hash21(cell),hash21(cell+vec2(1,0)),f.x),\n               mix(hash21(cell+vec2(0,1)),hash21(cell+vec2(1,1)),f.x),f.y);\n}\n\nfloat visibility(float light){\n    if(any(lessThan(lookup.xy,vec2(.001))) || any(greaterThan(lookup.xy,vec2(.999))))\n        return 1.;\n    float bias=footprint*(.417+1.227*(1.-light))/768.+.00000032;\n    vec3 p=lookup-vec3(0,0,bias);\n    vec2 stepSize=1.36/vec2(textureSize(shade,0));\n    float v=texture(shade,p)*.2;\n    for(int i=0;i<8;++i){\n        float turn=float(i)*2.39996;\n        vec2 shift=vec2(cos(turn),sin(turn))*sqrt(float(i+1)*.125);\n        v+=texture(shade,p+vec3(stepSize*shift,0))*.1;\n    }\n    return v;\n}\n\nvec3 meanColor(int id){\n    if(id==0) return vec3(.121,.22,.026);\n    if(id==1) return vec3(.311,.262,.148);\n    if(id==2) return vec3(.513,.486,.45);\n    if(id==3) return vec3(.328,.218,.163);\n    if(id==4) return vec3(.275,.203,.095);\n    if(id==5) return vec3(.195,.182,.135);\n    if(id==6) return vec3(.29,.23,.114);\n    if(id==7) return vec3(.071,.076,.072);\n    if(id==8) return vec3(.87,.87,.87);\n    return vec3(.34,.318,.117);\n}\n\nvec3 finishSurface(vec3 c, inout vec3 n, int id, float size, float amount){\n    vec3 u=vec3(1,0,0), v=vec3(0,1,0);\n    if(abs(n.z)<max(abs(n.x),abs(n.y)) || (id==7 && abs(n.z)<.93)){\n        u=abs(n.x)>abs(n.y)?vec3(0,1,0):vec3(1,0,0);\n        v=vec3(0,0,1);\n    }\n    if(id==7 && length(n.xy)>.092){\n        u=normalize(vec3(n.y,-n.x,0));\n        v=normalize(cross(u,n));\n    }\n    vec2 uv=vec2(dot(world,u),dot(world,v))/size;\n    vec3 at=vec3(uv,float(id));\n    vec3 a=texture(_SurfaceColors,at).rgb;\n    vec4 b=texture(_SurfaceRelief,at);\n    vec3 avg=meanColor(id);\n    vec3 lum=vec3(.24,.66,.10);\n    vec3 ratio=mix(a/avg,vec3(dot(a,lum)/dot(avg,lum)),.727);\n    vec2 slope=(b.rg*2.-1.)*amount;\n    if(id==7){\n        vec2 tiles=uv*vec2(5.1,5.5);\n        tiles.x+=.5*mod(floor(tiles.y),2.);\n        vec2 cell=fract(tiles);\n        float overlap=smoothstep(.036,.116,cell.y)*smoothstep(.016,.14,cell.x);\n        float read=1.-smoothstep(.14,.97,max(fwidth(tiles.x),fwidth(tiles.y)));\n        c*=mix(1.,.461+.409*overlap+.246*hash21(floor(tiles))+.098*cell.y,read);\n        slope.y+=read*(.149-.38*cell.y);\n    }\n    n=normalize(n+u*slope.x+v*slope.y);\n    return c*mix(vec3(1),clamp(ratio,vec3(.168),vec3(2.371)),min(.978,amount));\n}\n\nfloat leaves(vec2 p){\n    vec2 q=fract(p)-.5,base=floor(p);\n    float a=hash21(base);\n    float s=sin(a*6.283185),c=cos(a*6.283185);\n    vec2 uv=mat2(c,s,-s,c)*q*.928+.5;\n    float cell=floor(a*9.);\n    uv=(uv+vec2(mod(cell,3.),floor(cell/3.)))/3.;\n    vec2 dx=dFdx(p)/3.,dy=dFdy(p)/3.;\n    vec4 leaf=textureGrad(_SurfaceRelief,vec3(uv,10.),dx,dy);\n    float silhouette=leaf.b*(1.-smoothstep(.39,.5,max(abs(q.x),abs(q.y))));\n    return silhouette*(.77+leaf.r*.37+leaf.g*.42+a*.57);\n}\n\nfloat lace(vec2 p){\n    vec2 tile=floor(p);\n    vec2 f=fract(p);\n    float d=.99,e=.99;\n    for(int i=-1;i<=1;i++) for(int j=-1;j<=1;j++){\n        vec2 k=vec2(i,j);\n        vec2 delta=k+.18+.64*vec2(hash21(tile+k),hash21(tile+k+3.1))-f;\n        float dist=dot(delta,delta);\n        e=min(max(d,dist),e);\n        d=min(d,dist);\n    }\n    return 1.-smoothstep(.014,.083,e-d);\n}\n\nfloat flow(vec2 p,vec2 speed,float clock){\n    vec2 age=fract(vec2(clock,clock+.5))-.5;\n    return mix(grain(p-age.x*speed),grain(p-age.y*speed),abs(age.x*2.));\n}\n\nvec3 estuary(vec2 pos, float light){\n    float t=phase/6.28318531;\n    vec2 at=mat2(.81,.586,-.586,.81)*pos;\n    float curl=flow(at*2.214,vec2(.635,-.383),t*10.);\n    float chop=flow(at*vec2(3.641,9.16)+1.81*curl,vec2(2.3,-2.1),t*9.);\n    float wave=flow(at*vec2(11.241,21.37)+vec2(1.9*chop,1.341*curl),vec2(.92,-2.29),t*21.);\n    vec2 churn=at*vec2(10.253,18.443)+vec2(curl*4.91+wave*.517,chop*3.673+wave*.819);\n    float froth=lace(churn);\n    float bubble=flow(churn*1.83,vec2(.754,1.37),t*14.);\n    float pulse=.5+.5*sin(phase*7.+8.2*curl+4.*chop+wave);\n    float ribbon=smoothstep(.518,.781,curl*.45+.353*chop+wave*.197);\n    float thread=smoothstep(.623,.914,.506*wave+.239*pulse+chop*.255);\n    vec3 color=mix(vec3(.014,.106,.176),vec3(.094,.414,.398),.531*curl+.469*chop);\n    vec3 head=vec3(.697,.929,.856)*min(1.,.517*thread+.923*froth*sat(1.13*bubble+.47*pulse-.432));\n    return (color+head*(.049+.951*ribbon)+vec3(.046,.067,.071)*(wave-.294))*(.674+.326*light);\n}\n\nvec3 coast(vec3 c, inout vec3 n, float lit){\n    bool sea=finish==1;\n    vec2 p=live.xy;\n    vec2 turn=sea?p*vec2(1.76,4.97):vec2(detail.x*4.128,detail.y*3.41);\n    float time=phase/6.28318531;\n    vec2 currentSpeed=sea?vec2(.429,-.581):vec2(.073,1.426);\n    float curl=flow(turn*.79,currentSpeed*.79,time*12.);\n    float layer=flow(turn*2.47+curl*1.23,currentSpeed*2.47,time*12.);\n    vec2 current=vec2(curl,layer)-.5;\n    vec2 b=texture(_SurfaceRelief,vec3(turn*.268+current*.064-(sea?vec2(1,-2):vec2(0,5))*time,5.)).rg-.5;\n    vec2 scroll=sea?p*vec2(2.3,4.957)-time*vec2(5,-6):turn*.928-time*vec2(0,15);\n    vec2 ripple=texture(_SurfaceRelief,vec3(scroll+b*.068,1.)).rg-.5;\n    n=normalize(n+vec3(current*.298+b*.41+ripple*1.36,0));\n    float spec=pow(sat(dot(n,normalize(sun+eye))),89.);\n    float sky=pow(1.-sat(dot(eye,n)),3.);\n    vec3 color=c*vec3(1.,.916,.924)*(.75+layer*.394+curl*.12);\n    float width=inversesqrt(1.+pow(19.*max(fwidth(p.x),fwidth(p.y)),2.));\n    float silver=smoothstep(.65,.943,layer+ripple.x*.936);\n    if(sea && width>.01){\n        float facet=flow(vec2(p.x*8.54+p.y*2.,p.y*32.73)+current*1.37,vec2(1.,-3.),time*19.);\n        float crest=smoothstep(.52,.87,facet*.68+silver*.32+.084*curl);\n        color+=(vec3(.021,.058,.069)*(facet-.431)+vec3(.084,.151,.185)*crest*crest)*width*(.39+.61*lit);\n    }\n    color+=vec3(.27,.56,.75)*(.038+.53*sky)+vec3(.86,.925,1)*spec*.307*lit;\n    color+=vec3(.19,.29,.31)*silver*(.021+(sea?.18:.34)*width);\n    float fringe=sea?max(.0,-detail.x):(.995-abs(detail.x))*.614;\n    float wash=fringe+.102*(curl-.471)+.038*(layer-.5);\n    wash+=sea?.038*sin(phase*10.-5.*fringe+curl*3.1):.012*cos(phase*21.+detail.y*4.);\n    float rim=1.-smoothstep(.016,sea?.129:.069,wash);\n    float line=1.-smoothstep(.027,.097,abs(wash-.221));\n    float crest=smoothstep(.679,.908,.57*layer+.43*curl);\n    float white=sat(rim*(.35+.7*layer)+line*crest*.641+crest*(sea?.114:.237));\n    if(sea && fringe<1.451 && width>.012){\n        float tide=wash*9.12+phase*6.+2.067*curl;\n        float breaking=sin(tide)+.23*cos(tide*2.+.117)+.123*sin(phase*11.+p.y*2.324);\n        float swell=smoothstep(.046,.88,breaking)*(1.-smoothstep(.213,1.243,fringe))*width;\n        float inshore=flow(vec2(p.x*8.,p.y*8.7)+current*1.237,vec2(1.33,-.97),time*14.);\n        color*=1.+width*(breaking*.089-.049)*(1.-smoothstep(.31,1.372,fringe));\n        white+=swell*(.088+.731*smoothstep(.609,.973,inshore+.49*layer-.154));\n    }\n    if(width>.02 && (fringe<.27 || !sea)){\n        float bubbles=lace(turn*vec2(2.84,2.116)+current*1.5+2.16*ripple);\n        white+=bubbles*width*sat(1.-fringe*3.1)*.743;\n        if(!sea) white+=bubbles*width*silver*.454;\n    }\n    if(!sea){\n        white+=smoothstep(.364,.931,abs(detail.x))*smoothstep(.414,.815,layer)*.278;\n        color=mix(color,vec3(.046,.136,.173),.321);\n    }\n    color=mix(color,vec3(.743,.914,.905),sat(white))*(.602+.398*lit);\n    if(detail.z>.001){\n        float tide=smoothstep(.09,.87,detail.z+.41*(grain(p*2.81)-.5)*detail.z*(1.-detail.z));\n        if(tide>.0)color=mix(color,estuary(p,lit),tide);\n    }\n    return color;\n}\n\nvec3 firelight(vec3 n){\n    vec3 glow=vec3(0.);\n    ivec2 side=textureSize(fireCells,0);\n    ivec2 xy=clamp(ivec2(floor(live.xy*.25))+side/2,ivec2(0),side-1);\n    ivec2 range=ivec2(texelFetch(fireCells,xy,0).rg*255.+.5);\n    for(int i=max(0,range.x-1);i<range.y;++i){\n        vec4 f=fires[i/4][i%4];\n        vec3 delta=(f.xyz-live)/f.w;\n        float r=dot(delta,delta);\n        if(r>=25.) continue;\n        float seed=f.x*3.51-f.y*.946;\n        float pulse=.95+.158*sin(phase*53.+seed)+.126*cos(phase*81.+seed*.37)+.068*cos(phase*118.);\n        float facing=max(0.,dot(n,delta)*inversesqrt(max(.001,r)));\n        glow+=vec3(.523,.162,.025)*pulse*(.24+.76*facing)*(1.-smoothstep(4.,25.,r))/(.436+r);\n    }\n    return glow;\n}\n\nvec3 wakeFoam(float light){\n    float u=detail.x,v=detail.y;\n    vec2 track=vec2(37.*u,v*2.3);\n    float t=phase/6.28318531;\n    float a=flow(track*1.01+world.xy*2.27,vec2(3.5,-.21),t*15.);\n    float b=flow(track*2.1+1.32*a,vec2(6.7,.34),t*14.);\n    float rim=abs(v-.56*(a-.5));\n    float energy=(1.-smoothstep(.02,.941,rim))*(1.-smoothstep(.17,1.,u))*smoothstep(0.,.084,u);\n    float foam=lace(track*3.16+vec2(a,b)*2.2);\n    float fleck=grain(live.xy*vec2(59.3,45.2)+b*1.92);\n    float crest=energy*(.19+.41*a+.422*b)+.39*foam+.48*fleck;\n#ifndef ATLAS_SOLID\n    if(crest<.682+u*.151 || energy<.055) discard;\n#endif\n    vec3 c=mix(vec3(.085,.259,.323),vec3(.789,.962,.933),smoothstep(.637,1.19,crest));\n    return c*(.62+.37*light)*(1.-u*.232);\n}\n\nvec3 outcrop(vec3 c, vec3 n, float slope){\n    vec2 p=world.xy;\n    float fault=grain(p*.846);\n    float ripple=grain(vec2(p.x+p.y*.81,world.z)*7.);\n    float scale=max(fwidth(world.z),max(fwidth(world.x),fwidth(world.y)));\n    float close=1.-smoothstep(.036,.148,scale);\n    float line=(world.z*.946+p.x*.026-p.y*.044+fault*.117+ripple*.024)*3.51;\n    float beds=grain(vec2(line*1.186,1.37));\n    float edge=fract(line);\n    float crease=1.-smoothstep(.015,.132,edge);\n    float rim=smoothstep(.77,.971,edge);\n    float ledge=(.193*rim-.319*crease)*close+.284*(beds-.5);\n    float dry=smoothstep(.08,.391,ink.r-ink.b);\n    float snow=smoothstep(.589,.862,ink.b);\n    c*=1.+ledge*slope*(1.-snow)*(.61+.765*dry);\n    float waterline=smoothstep(.061,.307,world.z+ripple*.047+fault*.063);\n    c*=mix(vec3(.419,.661,.77),vec3(1),waterline);\n    float moss=smoothstep(.575,.922,fault*.734+.273*ripple)*smoothstep(.133,.476,n.z);\n    c=mix(c,c*vec3(.757,1.237,.649),moss*(1.-snow)*(1.-dry));\n    c=mix(c,pow(ink,vec3(2.2))*(.856+.214*ripple),snow*.674);\n    return c;\n}\n\nvec3 reliefColor(){\n#ifdef ATLAS_REPLAY\n    vec3 n=smoothNormal;\n    float lit=visibility(sat(dot(n,sun)));\n    vec3 c=pow(ink,vec3(2.2));\n    float ao=detail.z;\n#else\n    vec3 flatDir=normalize(cross(dFdx(live),dFdy(live)));\n    vec3 n=dot(smoothNormal,smoothNormal)>.03?normalize(smoothNormal):flatDir;\n    if(dot(n,eye)<0.) n=-n;\n    if(finish==5 || finish==1 || finish==2) n.z=abs(n.z);\n    float facing=sat(dot(sun,n));\n#ifndef ATLAS_STORE\n    float lit=visibility(facing);\n#endif\n    vec3 c=pow(max(.001*vec3(1),ink),vec3(2.2));\n    float ao=detail.z;\n    float noise=grain(world.xy*.94)+grain(world.xy*4.312)*.5-.75;\n#if !defined(ATLAS_STORE) && !defined(ATLAS_GROVE)\n    if(finish==1 || finish==2) return coast(c,n,lit);\n#ifndef ATLAS_SOLID\n    if(finish==4 && detail.z>1.5) return wakeFoam(lit);\n#endif\n    if(finish==5){\n        float turf=smoothstep(-.071,.083,ink.g-ink.r*.906);\n        float cliff=smoothstep(.239,.468,1.-n.z);\n        float wet=1.-smoothstep(.071,.462,detail.y+.11*noise);\n        vec3 grassN=n, soilN=n, rockN=n;\n        vec3 grass=finishSurface(c,grassN,0,.836,.978);\n        vec3 soil=finishSurface(c,soilN,1,.682,.967);\n        vec3 rock=finishSurface(c,rockN,5,1.263,.826);\n        rock=outcrop(rock,n,cliff);\n        grass*=vec3(.836,.959,1.465)*(.879+.372*noise);\n        soil*=vec3(.898,.901,.884)*(.96+.23*noise);\n        c=mix(mix(soil,grass,turf),rock*vec3(.72,.776,.834),cliff);\n        c=mix(c,c*vec3(.473,.594,.579),wet);\n        n=normalize(mix(mix(soilN,grassN,turf),rockN,cliff));\n        float snow=smoothstep(.63,.91,ink.b);\n        c=mix(c,pow(ink,vec3(2.2))*(.814+.18*noise),snow*.794);\n    } else if(finish==6){\n        float wear=grain(world.xy*15.1);\n        float lane=abs(abs(detail.x+.024*noise)-.445);\n        float rut=1.-smoothstep(.027,.125+fwidth(detail.x)*.25,lane);\n        float edge=smoothstep(.429,.98,abs(detail.x)+noise*.145);\n        c=finishSurface(c,n,1,.492,1.);\n        c*=vec3(1.,.906,.835)*(1.04+noise*.287+wear*.173-rut*.32);\n        c=mix(c,c*vec3(.674,.829,.748),edge*.726);\n        c*=mix(.733,1.117,smoothstep(.14,.913,wear));\n    } else if(finish==7){\n        c=finishSurface(c,n,9,.364,.92);\n        c*=.928+.13*noise+.085*sin(detail.x*97.);\n    } else\n#endif\n    if(finish==9 || finish==21){\n        float shade1=leaves((world.xy+vec2(.714,-.568)*world.z)*10.);\n        float shade2=leaves((world.yz+vec2(-.281,.425)*world.x)*18.);\n        float var=.805+.226*shade1+.219*shade2+.177*noise;\n        float green=smoothstep(-.067,.174,ink.g-ink.r);\n        c*=mix(vec3(.929,.921,.964),vec3(.713,.808,1.071),green)*var;\n        n=normalize(n+vec3(-.12,.106,.675));\n    } else if(finish==16 || finish==23){\n        n=normalize(n+vec3(0,0,1.286));\n        c*=vec3(.859,.876,1.048);\n#if !defined(ATLAS_STORE) && !defined(ATLAS_GROVE)\n    } else if(finish==20){\n        float frost=grain(vec2(world.x*41.,world.y*46.)+.352*sin(phase*71.+world.yx*47.));\n        float light=.583+.192*lit+.143*max(0.,n.z)+.218*frost;\n        return mix(c,vec3(.69,.978,1.036),.42)*light+vec3(.043,.093,.126);\n#ifndef ATLAS_SOLID\n    } else if(finish==4 && detail.y<0.){\n        float lengthwise=-.125-detail.y;\n        vec2 at=vec2(detail.x*4.867,lengthwise*7.679);\n        float boil=flow(at,vec2(.126,5.12),phase*14./6.28318531);\n        float surf=flow(at*3.37+boil*2.183,vec2(.321,14.5),phase*16./6.28318531);\n        float bubble=lace(at*2.16+vec2(boil,surf)*1.471);\n        float energy=1.-smoothstep(.054,.943,length(vec2(detail.x,lengthwise*2.-.949))+.3*(boil-.5));\n        float pearl=energy*(.45+.6*boil+.84*surf+.58*bubble);\n        if(pearl<.497) discard;\n        vec3 froth=mix(vec3(.078,.271,.32),vec3(.864,1.132,1.01),smoothstep(.437,1.532,pearl));\n        return froth*(.74+.256*lit);\n    } else if(finish==4){\n        float s=detail.y;\n        vec2 track=detail.xy*vec2(3.15,9.67);\n        float whip=flow(track,vec2(-.185,4.57),phase*11./6.28318531);\n        float fizz=flow(track*3.961+1.32*whip,vec2(.383,12.362),phase*14./6.28318531);\n        float bubble=lace(track*3.741+vec2(fizz,whip)*1.43);\n        float air=1.-smoothstep(.084,.862,s+detail.x*detail.x*.283);\n        float holes=whip*.577+fizz*.272+air*.482;\n        float white=smoothstep(.491,.911,holes)+.224*bubble;\n        float line=1.-smoothstep(.51,.877,s-.194*fizz);\n        if(holes+line*.27<.512+max(.0,s-.513)*.356) discard;\n        c=mix(vec3(.092,.321,.388),vec3(.946,1.165,1.217),sat(white));\n        vec3 froth=c*(.627+.237*lit+.087*n.z)+vec3(.024,.091,.15);\n        float wet=smoothstep(.341,.837,s+.21*(1.-fizz)+.072*whip);\n        return mix(froth,vec3(.039,.129,.17)*(.79+.312*lit+.216*fizz),wet);\n#endif\n    } else if(finish==22){\n        float down=detail.y, across=detail.x;\n        float stream=flow(vec2(across*23.,down*11.604),vec2(.173,11.604),phase*55./6.28318531);\n        float rush=flow(vec2(across*8.1+.195*stream,down*4.37),vec2(.123,4.37),phase*55./6.28318531);\n        float rim=pow(1.-sat(abs(dot(n,eye))),2.);\n        float air=smoothstep(.513,.966,.593*stream+.407*rush+.21*down*down+.082*rim);\n        c=mix(c*vec3(.814,1.042,1.073)*(.683+.324*stream+.217*rush),vec3(1.16,1.23,1.184),air*.87);\n        vec3 spray=c*(.586+.123*ao+.298*lit)+vec3(.032,.102,.136);\n        float strip=smoothstep(.532,.871,.614*stream+.386*rush);\n        vec3 inlet=mix(vec3(.039,.129,.183),vec3(.169,.361,.445),strip);\n        float crest=smoothstep(-.12,.317,down+.13*(rush-.5)+.089*strip);\n        return mix(inlet*(.73+.366*lit),spray,crest);\n    } else if(finish==25){\n        n=normalize(n+vec3(0.,.0,.205));\n        c*=vec3(1.073,1.061,1.12);\n    } else if(finish==26){\n        return c*vec3(.964,.987,1.13)*(.631+.31*lit+.139*facing);\n    } else if(finish==18){\n        float glow=.951+.103*sin(phase*72.+world.x*18.-world.z*6.)+.059*cos(phase*113.+world.y*13.);\n        return glow*(c*vec3(1.67,1.318,.767)+vec3(.43,.054,0.));\n#endif\n    } else {\n#if defined(ATLAS_STORE) || defined(ATLAS_GROVE)\n        int id=finish==10?3:4;\n#else\n        int id=finish==10 ? 3 : finish==11 ? 4 : finish==12 ? 6 : finish==13 ? 7 :\n               finish==14 ? 8 : finish==8 ? 5 : 2;\n#endif\n        float scale=id==3?.37:id==4?.47:id==5?.741:id==6?.637:id==7?.39:id==8?.121:.82;\n        float amount=id==2?.751:id==5?.798:id==6?.876:.923;\n        c=finishSurface(c,n,id,scale,amount);\n#if !defined(ATLAS_STORE) && !defined(ATLAS_GROVE)\n        if(finish==8) c=outcrop(c,n,1.-smoothstep(.357,.945,n.z));\n        if(finish==12 || finish==0 || finish==19) c*=vec3(.853,.874,.919);\n        if(finish==0 || finish==19){\n            vec3 other=n;\n            vec3 joints=finishSurface(c,other,6,.481,.624);\n            c=mix(c,joints,.492)*(.922+.158*noise);\n            n=normalize(mix(n,other,.488));\n        }\n        if(finish==13) c=mix(c,vec3(dot(c,vec3(.283,.642,.075))),.26)*vec3(.793,.876,.947);\n#endif\n    }\n#endif\n#if defined(ATLAS_STORE) && !defined(ATLAS_SHADOW)\n    vec3 unit=n/(abs(n.x)+abs(n.y)+abs(n.z));\n    vec2 oct=unit.xy;\n    if(unit.z<0.) oct=(1.-abs(oct.yx))*mix(vec2(-1.),vec2(1.),greaterThanEqual(oct,vec2(0.)));\n    octNormal=oct*.5+.5;\n    motion=breeze();\n    pixel=vec4(pow(max(c,vec3(.000001)),vec3(.455)),ao);\n    return vec3(0.);\n#else\n    float key=sat(dot(n,sun));\n    vec3 hemi=mix(vec3(.086,.123,.172),vec3(.326,.397,.536),sat(.511+.489*n.z));\n    vec3 fill=vec3(.107,.141,.16)*sat(dot(n,vec3(.28,.71,.245)));\n    vec3 beam=vec3(1.046,.936,.798)*key*lit;\n    vec3 result=c*(hemi*ao+fill*ao+beam*(.53+.47*ao));\n    float bounce=sat(dot(n,vec3(.432,.746,.514)));\n    float sky=sat(.34+.67*n.z);\n    float rim=1.-sat(dot(n,eye));\n    float cover=1.-sat(lit*key*1.72);\n    float indirect=(.061+.241*bounce+.047*rim*rim)*ao*cover;\n    if(finish==8 || finish==5 || finish==9 || finish==21 || finish==11)\n        indirect*=.317;\n    result+=c*mix(vec3(1.03,.841,.646),vec3(.838,.932,1.15),sky)*indirect;\n    if(finish==3 || finish==15){\n        float gloss=pow(sat(dot(n,normalize(eye+sun))),23.);\n        result+=vec3(1,.826,.516)*(.048+.744*gloss)*lit;\n        float glint=sat(dot(n,normalize(eye+vec3(.432,.746,.514))));\n        result+=mix(vec3(.034,.048,.072),vec3(.29,.195,.059),float(finish==3))\n              *ao*(.041+.88*pow(glint,16.)+.137*rim*rim)*cover;\n    }\n    if(finish==17) result+=vec3(.354,.128,.023)*(1.+.153*sin(phase*21.+world.x*8.+world.y*5.));\n    result+=firelight(n)*(c+.185);\n    return result;\n#endif\n}\n\n#endif\n\nvoid main(){\n#ifdef ATLAS_SHADOW\n    pixel=breeze();\n#elif defined(ATLAS_STORE)\n    reliefColor();\n#else\n#if defined(ATLAS_REPLAY) && !defined(GL_ES)\n    vec2 d=floor(gl_FragCoord.xy)-projectedPixel;\n    int mask=samples==1?-1:0;\n    for(int i=0;i<4 && 4*i<samples;++i){\n        vec4 u=d.x+sampleU[i],v=d.y+sampleV[i];\n        ivec4 hit=ivec4(lessThan(abs(u*captureAxes.x+v*captureAxes.y),vec4(.5005)));\n        ivec4 hitY=ivec4(lessThan(abs(u*captureAxes.z+v*captureAxes.w),vec4(.5005)));\n        ivec4 bits=hit*hitY*ivec4(1,2,4,8);\n        mask|=(bits.x+bits.y+bits.z+bits.w)<<(4*i);\n    }\n    gl_SampleMask[0]=mask;\n#endif\n    vec3 radiance=reliefColor();\n    vec2 projected=live.xy-live.z*sun.xy/sun.z;\n    vec2 sky=projected*.059;\n    float puff=flow(sky,vec2(.721,-.208),phase*3./6.28318531);\n    float veil=flow(sky*2.04+vec2(.271,.295),vec2(1.431,-.524),phase*3./6.28318531);\n    float cloud=smoothstep(.534,.809,puff*.745+veil*.255);\n    if(finish!=17 && finish!=18)\n        radiance*=mix(vec3(1.),vec3(.747,.799,.914),cloud*(.19+.81*smoothstep(9.,64.,span)));\n    vec3 mapped=pow(max(radiance,vec3(.000001)),vec3(.455));\n    mapped=mapped*.974+vec3(.014,.022,.04);\n    mapped=mix(mapped,vec3(1.),sat(max(mapped.r,max(mapped.g,mapped.b))-1.)*.38);\n    float fade=max(smoothstep(112.,138.7,abs(live.x)),smoothstep(75.,94.6,abs(live.y)));\n    mapped=mix(mapped,vec3(.03137,.09804,.19216),fade);\n    float contact=(finish==1 || finish==2)?1.-.91*smoothstep(.45,.92,detail.z):1.;\n    if(finish==4 && detail.y<0.)contact=.24;\n    pixel=vec4(clamp(mapped,0.,1.),contact);\n#endif\n}\n","store":"uniform mat4 viewProjection;\n#ifdef ATLAS_GROVE\nuniform float phase;\nuniform mat4 sunlight;\n#endif\nlayout(location=0) in vec3 position;\nlayout(location=1) in vec3 pigment;\nlayout(location=2) in float material;\nlayout(location=3) in vec3 direction;\nlayout(location=4) in float shelter;\nlayout(location=5) in vec2 profile;\nlayout(location=6) in vec4 placement;\nlayout(location=7) in vec3 size;\nlayout(location=8) in vec3 tint;\n\nout vec3 world;\nout vec3 live;\nout vec3 lookup;\nout vec3 ink;\nout vec3 smoothNormal;\nout vec3 detail;\nflat out int finish;\nout float bend;\nflat out vec2 anchor;\n\nvoid main(){\n    float c=cos(placement.w),s=sin(placement.w);\n    mat2 rotation=mat2(c,s,-s,c);\n    world=position*size;\n    world.xy=rotation*world.xy;\n    world+=placement.xyz;\n    anchor=placement.xy;\n    finish=int(material+.5);\n    float weight=smoothstep(.015,1.12,position.z);\n    if(profile.y>320.) weight=3.1*smoothstep(.012,.94,-position.z);\n    bend=(finish==9 || finish==11 || finish==21)?.024*size.z*weight:0.;\n    if(finish==16 || finish==23) bend=-.135*size.z*smoothstep(-.04,1.08,position.z);\n    live=world;\n#ifdef ATLAS_GROVE\n    vec2 source=bend<0.?world.xy:anchor;\n    vec3 shifts=vec3(dot(source,vec2(1.91,-.736)),dot(source,vec2(3.58,-1.05)),source.x*8.331);\n    vec3 wave=sin(phase*vec3(14.,27.,51.)-shifts);\n    live.xy+=vec2(1.,bend<0.?-.26:-.344)*abs(bend)*dot(wave,vec3(1.,.49,.217));\n    lookup=(sunlight*vec4(live,1.)).xyz*.5+.5;\n#else\n    lookup=vec3(0.);\n#endif\n    gl_Position=viewProjection*vec4(live,1.);\n    smoothNormal=direction/size;\n    smoothNormal.xy=rotation*smoothNormal.xy;\n    smoothNormal/=max(.00001,length(smoothNormal));\n    ink=pigment*tint*(255./128.);\n    detail=vec3(profile/vec2(1024.,128.),shelter);\n    if(finish==9 || finish==21) detail.z*=.63+.37*smoothstep(.12,.88,position.z);\n    if(finish==16 || finish==23) detail.z*=.41+.59*smoothstep(-.11,.78,position.z);\n}\n","replay":"uniform mat4 viewProjection;\nuniform mat4 inverseCapture;\nuniform mat4 sunlight;\nuniform float phase;\nuniform sampler2D surfaceDepth;\nuniform sampler2D surfaceWind;\n\n#ifndef ATLAS_SHADOW\nuniform sampler2D surfaceColor;\nuniform sampler2D surfaceNormal;\nuniform vec2 viewport;\nuniform vec4 captureAxes;\nuniform int samples;\nout vec3 world;\nout vec3 live;\nout vec3 lookup;\nout vec3 ink;\nout vec3 smoothNormal;\nout vec3 detail;\nflat out int finish;\nflat out vec2 projectedPixel;\n\nvec3 unpackNormal(vec2 packedNormal){\n    vec2 e=packedNormal*2.-1.;\n    vec3 n=vec3(e,1.-abs(e.x)-abs(e.y));\n    n.xy+=mix(vec2(1.),vec2(-1.),greaterThanEqual(e,vec2(0.)))*max(-n.z,0.);\n    return normalize(n);\n}\n#endif\n\nvoid main(){\n    ivec2 grid=textureSize(surfaceDepth,0);\n    ivec2 uv=ivec2(gl_VertexID%grid.x,gl_VertexID/grid.x);\n    float z=texelFetch(surfaceDepth,uv,0).x;\n    gl_Position=vec4(2.,2.,2.,1.);\n    gl_PointSize=1.;\n    if(z>=1.) return;\n    vec2 plane=(vec2(uv)+.5)/vec2(grid);\n    vec3 origin=(inverseCapture*vec4(vec3(plane,z)*2.-1.,1.)).xyz;\n    vec4 breeze=texelFetch(surfaceWind,uv,0);\n    vec3 g=sin(phase*vec3(14.,27.,51.)-breeze.xyz*6.28318531);\n    float wind=dot(g,vec3(1.,.49,.217));\n    float amplitude=(breeze.w*255.-128.)/800.;\n    vec3 p=origin+vec3(1.,amplitude<0.?-.26:-.344,0.)*(abs(amplitude)*wind);\n    gl_Position=viewProjection*vec4(p,1.);\n#ifndef ATLAS_SHADOW\n    projectedPixel=(gl_Position.xy*.5+.5)*viewport;\n    vec2 delta=fract(projectedPixel)-.5;\n    vec2 cell=vec2(dot(delta,captureAxes.xy),dot(delta,captureAxes.zw));\n    if(samples==1 && any(greaterThanEqual(abs(cell),vec2(.5005)))){\n        gl_Position=vec4(2.,2.,2.,1.);\n        return;\n    }\n    vec4 color=texelFetch(surfaceColor,uv,0);\n    live=p;\n    world=origin;\n    ink=color.rgb;\n    finish=amplitude<0.?16:9;\n    lookup=(sunlight*vec4(p,1.)).xyz*.5+.5;\n    smoothNormal=unpackNormal(texelFetch(surfaceNormal,uv,0).rg);\n    detail=vec3(0.,0.,color.a);\n#endif\n}\n","finish":"in vec2 uv;\nuniform sampler2D scene;\nuniform sampler2D distanceMap;\nuniform float planeScale;\nuniform float depthSpan;\nlayout(location=0) out vec4 pixel;\n\nfloat slope(float a,float b){\n    return abs(a)<abs(b)?a:-b;\n}\n\nfloat contact(vec2 stepSize,float z){\n    float ratio=depthSpan/planeScale;\n    vec2 dx=vec2(stepSize.x,0);\n    vec2 dy=vec2(0,stepSize.y);\n    vec2 grad=vec2(slope(z-texture(distanceMap,uv+dx).r,z-texture(distanceMap,uv-dx).r),\n                   slope(z-texture(distanceMap,uv+dy).r,z-texture(distanceMap,uv-dy).r))*ratio;\n    vec3 normal=normalize(vec3(-grad,1.));\n    float spread=clamp(.464/planeScale,8.,64.);\n    vec2 axis=vec2(.89,.456);\n    float total=0.;\n    for(int i=0;i<24;++i){\n        float u=(float(i)+.75)/24.;\n        vec2 q=round(axis*(1.31+u*u*spread));\n        vec3 delta=vec3(q,(z-texture(distanceMap,uv+q*stepSize).r)*ratio);\n        float magnitude=length(delta);\n        float angle=max(0.,dot(delta,normal)/max(magnitude,.001)-.106);\n        float shadow=(1.-smoothstep(.178*spread,spread*2.06,magnitude));\n        total+=angle*shadow;\n        axis=mat2(-.7373689,.6754903,-.6754903,-.7373689)*axis;\n    }\n    return clamp(total*.124,0.,.746);\n}\n\nvoid main(){\n    vec2 stepSize=1./vec2(textureSize(scene,0));\n    float z=texture(distanceMap,uv).r;\n    vec4 color=texture(scene,uv);\n    vec3 base=color.rgb;\n    float occ=contact(stepSize,z)*color.a;\n    vec3 shade=base*(vec3(1)-occ*vec3(.798,.753,.639));\n    float luma=dot(shade,vec3(.254,.629,.117));\n    shade=mix(vec3(luma),shade,.943);\n    vec3 grade=shade*(1.+.078*(1.-luma))-.022;\n    grade=mix(grade,vec3(.109,.144,.181),.157*(1.-smoothstep(.126,.426,luma)));\n    grade+=vec3(.015,.012,.004)*smoothstep(.42,.78,luma);\n    pixel=vec4(clamp(grade,0.,1.),1.);\n}\n","volume":"layout(location=0) in vec3 position;\nlayout(location=5) in vec2 profile;\nlayout(location=6) in vec4 placement;\nlayout(location=7) in vec3 size;\nlayout(location=8) in vec3 tint;\nuniform mat4 viewProjection;\nuniform vec3 ray;\nout vec3 entry;\nflat out vec3 travel;\nflat out vec3 mixture;\nflat out vec3 cloud;\nvoid main(){\n    entry=position;\n    travel=ray/size;\n    cloud=tint*(255./128.);\n    mixture=vec3(profile.x/1024.,profile.y/128.,dot(placement.xy,vec2(4.723,18.714)));\n    gl_Position=viewProjection*vec4(placement.xyz+size*position,1.);\n}\n","density":"in vec3 entry;\nflat in vec3 travel;\nflat in vec3 mixture;\nflat in vec3 cloud;\nuniform sampler2D distanceMap;\nuniform float depthSpan;\nuniform vec2 viewport;\nuniform float phase;\nlayout(location=0) out vec4 pixel;\n\nfloat hash(vec3 xyz){\n    xyz=fract(xyz*vec3(.1993,.1531,.1078));\n    xyz+=dot(xyz,xyz.yzx+34.138);\n    return fract((xyz.y+xyz.x)*xyz.z);\n}\n\nfloat billows(vec3 at){\n    vec3 p=floor(at);\n    vec3 f=fract(at);\n    f=f*f*(3.-2.*f);\n    vec4 r=mix(vec4(hash(p),hash(p+vec3(0,1,0)),hash(p+vec3(0,0,1)),hash(p+vec3(0,1,1))),\n               vec4(hash(p+vec3(1,0,0)),hash(p+vec3(1,1,0)),hash(p+vec3(1,0,1)),hash(p+vec3(1))),f.x);\n    vec2 col=mix(r.xz,r.yw,f.y);\n    return mix(col.x,col.y,f.z);\n}\n\nvoid main(){\n    float z=texture(distanceMap,gl_FragCoord.xy/viewport).r;\n    float length3=(z-gl_FragCoord.z)*depthSpan;\n    if(length3<=0.) discard;\n    vec3 edge=mix(vec3(-.36,-.512,-.024),vec3(.916,.353,1.026),greaterThan(travel,vec3(0.)));\n    vec3 exits=abs(edge-entry)/max(abs(travel),vec3(.000001));\n    float segment=min(length3,min(exits.x,min(exits.y,exits.z)));\n    float scale=length(travel);\n    float stepSize=segment*scale/24.;\n    vec3 delta=travel*(segment/24.);\n    vec3 p=entry+delta*.5;\n    float seed=mixture.z;\n    float kind=mixture.x;\n    float jet=kind<.5?.043:(kind<1.5?.078:(kind<2.5?.112:.221));\n    float lift=phase*(kind>1.5?35.:21.)+seed;\n    float bend=phase*8.+seed;\n    float wind=.466+.111*cos(phase*5.+seed)+.057*sin(bend);\n    float mist=step(2.5,kind);\n    vec3 offset=vec3(cos(phase*9.+seed),sin(phase*9.+seed),sin(phase*11.+seed));\n    float density=0., light=0.;\n    for(int i=0;i<24;++i){\n        float h=p.z;\n        vec3 q=p;\n        float cloudlet=lift-h*16.75;\n        float gust=sin(bend-h*8.);\n        q.xy-=vec2(wind,-.117)*h*h*(1.-.61*mist);\n        q.x-=h*(.068*gust+.03*sin(cloudlet));\n        q.y+=h*(.075*cos(bend-h*6.873)+.028*sin(cloudlet*2.+seed));\n        float width=jet+(.151+.042*sin(cloudlet)+.016*sin(cloudlet*2.+seed))*h;\n        float r=dot(q.xy,q.xy)/(width*width);\n        if(r<2.7){\n            vec3 e=vec3(q.xy*8.33,h*8.)+offset+vec3(.007*seed,-.017*seed,.0031*seed);\n            float puff=billows(e)+.538*billows(e*2.54-offset*1.127);\n            float shape=smoothstep(.0,.892,1.06-r+.84*(puff-.74));\n            float life=smoothstep(-.021,.079,h)*(1.-smoothstep(.165,.984,h));\n            float billow=.544+.262*sin(cloudlet+1.42*puff)+.417*puff;\n            float opacity=stepSize*life*shape*billow/(jet+.226*h);\n            density+=opacity;\n            light+=opacity*(.781+.21*h+.166*puff-.526*q.x);\n        }\n        p+=delta;\n    }\n    float opacity=1.-exp(-density*mixture.y);\n    vec3 color=cloud*clamp(light/max(density,.0001),.72,1.18);\n    pixel=vec4(color*opacity,opacity);\n}\n","viewport":"out vec2 uv;\nvoid main(){\n    uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);\n    gl_Position=vec4(uv*2.-1.,0.,1.);\n}\n","anchors":[{"id":"Tomb","kind":"major","position":[0,0,2.5],"rise":3.94,"view":[14,29,23]},{"id":"Helianor","kind":"major","position":[-63,-14,1.42],"rise":3.49,"view":[-23,28,24]},{"id":"KaraZar","kind":"major","position":[55,8,2.22],"rise":2.75,"view":[19,34,24]},{"id":"Manorpas","kind":"major","position":[-4,-41.8,0.87],"rise":0.92,"view":[9,37,18.3]},{"id":"Brinnholm","kind":"major","position":[-48,41.7,0.97],"rise":0.38,"view":[161,39,20.7]},{"id":"Azhar","kind":"major","position":[76.4,-31.4,1.02],"rise":0.83,"view":[56,39,18.7]},{"id":"Delta","kind":"site","position":[-62.5,-44.8,0.73],"rise":0.48,"view":[13,42,16]},{"id":"Barracks","kind":"site","position":[-49,7,3.2],"rise":1.28,"view":[22,34,13]},{"id":"EastWatch","kind":"site","position":[37.6,-4.6,1.8],"rise":1.27,"view":[151,39,11]},{"id":"WestWatch","kind":"site","position":[-37,5.8,1.74],"rise":1.27,"view":[23,39,11]},{"id":"Ouroboros","kind":"site","position":[-75,23,2.88],"rise":0.72,"view":[26,43,9.7]},{"id":"AshRuins","kind":"site","position":[44.2,-3.5,1.96],"rise":0.51,"view":[155,52,10]},{"id":"PassWest","kind":"site","position":[-7,40,4.7],"rise":1.13,"view":[147,44,12.4]},{"id":"PassEast","kind":"site","position":[6.7,39.7,4.75],"rise":1.21,"view":[38,45,12.9]},{"id":"SaltWells","kind":"site","position":[44,32,2.45],"rise":0.82,"view":[20,41,10]},{"id":"Fork","kind":"site","position":[51.5,-29,1.91],"rise":0.88,"view":[-12,44,9.3]},{"id":"Canyon","kind":"site","position":[58.5,-13,2.2],"rise":1.02,"view":[175,45,8.2]},{"id":"Camp","kind":"major","position":[-17,-40,1.03],"rise":0.24,"view":[11,41,8.3]},{"id":"WestPort","kind":"site","position":[-86.5,-16,1.3],"rise":0.39,"view":[-62,43,15]},{"id":"Cove","kind":"site","position":[-93,10.3,1.17],"rise":0.39,"view":[-60,42,15.5]},{"id":"HighGate","kind":"site","position":[69.5,44.5,6.45],"rise":0.76,"view":[156,41,8.1]},{"id":"Valaris","kind":"realm","position":[-71,14,2.27],"rise":0,"view":[5,57,120]},{"id":"Kairos","kind":"realm","position":[67,-12,6.1],"rise":0,"view":[1,56,118]},{"id":"NorthBasin","kind":"basin","position":[2,29,0],"rise":0,"view":[3,60,86]},{"id":"SouthBasin","kind":"basin","position":[0,-29.5,0],"rise":0,"view":[4,62,82]},{"id":"Erna","kind":"feature","position":[-70,-13,0.8],"rise":0,"view":[-7,54,72]},{"id":"Tir","kind":"feature","position":[51,15.2,1.64],"rise":0,"view":[1,52,50]},{"id":"WhiteRange","kind":"feature","position":[74,32,9.03],"rise":0,"view":[-19,47,75]},{"id":"SaltSteppe","kind":"feature","position":[36,37,1.63],"rise":0,"view":[1,52,50]},{"id":"KingsRoad","kind":"feature","position":[-41,-35,1.62],"rise":0,"view":[3,54,84]},{"id":"Melovka","kind":"feature","position":[-21.53,-39.73,1.21],"rise":0,"view":[4,38,13.7]},{"id":"NorthPass","kind":"feature","position":[0,40,1.2],"rise":1.16,"view":[172,54,37]},{"id":"SouthPass","kind":"feature","position":[6,-40.4,1.68],"rise":0,"view":[4,50,55]}]};
 for (const item of regionalArt.anchors) {
   const row = atlas.region[item.id];
   if (!row) throw Error('Atlas ' + item.id);
@@ -2621,66 +2810,78 @@ for (const item of regionalArt.anchors) {
 
 function unpackRegion(packet) {
   const header = new DataView(packet);
-  if (header.getUint32(0) !== 0x53574132) throw Error('Atlas format');
+  if (header.getUint32(0) !== 0x53574133) throw Error('Atlas format');
   let offset = 4;
   const u32 = () => {
     const x = header.getUint32(offset, true);
     offset += 4;
     return x;
   };
-  const f32 = () => {
-    const x = header.getFloat32(offset, true);
-    offset += 4;
-    return x;
-  };
   const count = u32(),
-    variants = u32(),
+    models = u32(),
     points = u32(),
     triangles = u32(),
     placements = u32();
   if (
     count > 4096 ||
-    variants > 512 ||
+    models > 512 ||
     points > 12000000 ||
     triangles > 4000000 ||
     placements > 1000000
   )
     throw Error('Atlas dimensions');
   const all = [];
-  let v0 = 0,
+  let page = 0,
+    covered = 0,
+    v0 = 0,
     first = 0;
-  for (let i = 0; i < count + variants; i++) {
+  for (let i = 0; i < count + models; i++) {
     const n = u32(),
       length = u32() * 3;
-    const entry = { v0, n, first, length };
-    if (i >= count)
-      Object.assign(entry, { start: u32(), copies: u32(), minimum: f32(), maximum: f32() });
+    if (n < 3 || n > 65535 || n > length) throw Error('Atlas vertices');
+    if (i >= count || v0 + n - page > 65535) page = v0;
+    const entry = { v0, page, n, first, length };
+    if (i >= count) {
+      Object.assign(entry, { start: u32(), copies: u32() });
+      if (entry.start !== covered || !entry.copies) throw Error('Atlas placements');
+      covered += entry.copies;
+    }
     all.push(entry);
     first += length;
     v0 += n;
   }
-  if (v0 !== points || first !== 3 * triangles) throw Error('Atlas batches');
+  if (!count || v0 !== points || first !== 3 * triangles || covered !== placements)
+    throw Error('Atlas batches');
   const decode = (n, stride) => {
     const src = new Uint8Array(packet, offset, n * stride),
       output = new Uint8Array(src.length);
     offset += src.length;
-    for (let j = 0; j < stride; j++) {
-      let k = n * j,
-        val = 0;
-      for (let i = j; i < output.length; i += stride) {
-        val = (val + src[k++]) & 255;
-        output[i] = val;
+    const initial = new Uint8Array(stride);
+    for (let first = 0; first < n; first += 4096) {
+      const end = Math.min(first + 4096, n) * stride;
+      for (let j = 0; j < stride; j++) {
+        let k = n * j + first,
+          val = initial[j];
+        for (let i = first * stride + j; i < end; i += stride) {
+          val = (val + src[k++]) & 255;
+          output[i] = val;
+        }
+        initial[j] = val;
       }
     }
     return output;
   };
   const vertices = decode(points, 24);
-  const indices = decode(triangles * 3, 4);
+  const indices = decode(triangles * 3, 2);
+  const ids = new Uint16Array(indices.buffer);
   const transforms = decode(placements, 32);
   const data = new Float32Array(vertices.buffer);
   const side = [0, 0.64, 0.35, 6.7, 17, 1.17, 0.43, 0.94];
   const rise = [0, 0.84, 0.19, 0.27, 3.6, 2.51, 0.45, 2.8];
   for (let batch of all) {
+    const begin = batch.v0 - batch.page;
+    for (let k = batch.first; k < batch.first + batch.length; ++k)
+      if (ids[k] < begin || ids[k] >= begin + batch.n) throw Error('Atlas index');
     let a = Infinity,
       b = Infinity,
       c = Infinity,
@@ -2688,11 +2889,13 @@ function unpackRegion(packet) {
       e = -Infinity,
       f = -Infinity;
     const hi = (batch.v0 + batch.n) * 6;
-    let motions = 0;
+    let motions = 0,
+      materials = 0;
     let flameLow = Infinity,
       flameHigh = -Infinity;
     for (let j = batch.v0 * 6; j < hi; j += 6) {
       const motion = vertices[j * 4 + 15] >> 5;
+      materials |= 1 << (vertices[j * 4 + 15] & 31);
       motions |= 1 << motion;
       if (motion === 6) {
         flameLow = Math.min(flameLow, data[j + 2]);
@@ -2715,6 +2918,20 @@ function unpackRegion(packet) {
       f += rise[k];
     }
     batch.motions = motions;
+    batch.materials = materials;
+    const organic = (1 << 9) | (1 << 10) | (1 << 11) | (1 << 16) | (1 << 21) | (1 << 23);
+    batch.resting = 0;
+    if (batch.copies && !(materials & ~organic)) {
+      batch.resting = batch.length;
+      if (motions !== 1) {
+        for (let j = 0; j < batch.length; j++) {
+          if (vertices[(batch.page + ids[batch.first + j]) * 24 + 15] >= 32) {
+            batch.resting = j - (j % 3);
+            break;
+          }
+        }
+      }
+    }
     batch.vapor = vertices[batch.v0 * 24 + 15] === 24;
     batch.flameLow = flameLow;
     batch.flameHigh = flameHigh;
@@ -2733,7 +2950,7 @@ function unpackRegion(packet) {
     transforms,
     offset,
     tiles: all.slice(0, count),
-    levels: all.slice(count),
+    models: all.slice(count),
     triangles,
   };
 }
@@ -2835,33 +3052,52 @@ async function loadRegion(model, packet) {
   const preamble =
     '#version 300 es\nprecision highp float;\nprecision highp int;\nprecision highp sampler2D;\nprecision highp sampler2DArray;\nprecision highp sampler2DShadow;\n';
   const lit = program(preamble + regionalArt.vertex, preamble + regionalArt.pixel);
+  const solid = program(
+    preamble + regionalArt.vertex,
+    preamble + '#define ATLAS_SOLID\n' + regionalArt.pixel,
+  );
+  const field = surfaceSamples(preamble, sample);
+  const organic = preamble + '#define ATLAS_GROVE\n#define ATLAS_SOLID\n';
+  const grove = program(organic + regionalArt.store, organic + regionalArt.pixel);
+  const groveDepth = program(organic + regionalArt.store, preamble + 'void main(){}');
   const sunPass = program(preamble + regionalArt.vertex, preamble + 'void main(){}');
   const finish = program(preamble + regionalArt.viewport, preamble + regionalArt.finish);
   const vapor = program(preamble + regionalArt.volume, preamble + regionalArt.density);
   const geometry = unpackRegion(packet);
-  const { levels, tiles, transforms, offset } = geometry;
+  const { models, tiles, transforms, offset } = geometry;
   const layers = await paletteForRegion(packet, offset);
-  const vao = gl.createVertexArray();
   const target = activePictures();
   const surface = gl.createBuffer(),
     faces = gl.createBuffer(),
+    casters = gl.createBuffer(),
     copies = gl.createBuffer();
-  gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER, surface);
   gl.bufferData(gl.ARRAY_BUFFER, geometry.vertices, gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
   gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, geometry.indices, gl.STATIC_DRAW);
-  function attribute(slot, n, type, normalize, start) {
-    gl.enableVertexAttribArray(slot);
-    gl.vertexAttribPointer(slot, n, type, normalize, 24, start);
+  const pages = new Map();
+  function pageFor(base) {
+    if (pages.has(base)) return pages.get(base);
+    const array = gl.createVertexArray();
+    gl.bindVertexArray(array);
+    gl.bindBuffer(gl.ARRAY_BUFFER, surface);
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, faces);
+    function attribute(slot, n, type, normalize, start) {
+      gl.enableVertexAttribArray(slot);
+      gl.vertexAttribPointer(slot, n, type, normalize, 24, base * 24 + start);
+    }
+    attribute(0, 3, gl.FLOAT, false, 0);
+    attribute(1, 3, gl.UNSIGNED_BYTE, true, 12);
+    attribute(2, 1, gl.UNSIGNED_BYTE, false, 15);
+    attribute(3, 3, gl.BYTE, true, 16);
+    attribute(4, 1, gl.UNSIGNED_BYTE, true, 19);
+    attribute(5, 2, gl.SHORT, false, 20);
+    for (let i = 6; i <= 8; i++) gl.vertexAttribDivisor(i, 1);
+    pages.set(base, array);
+    return array;
   }
-  attribute(0, 3, gl.FLOAT, false, 0);
-  attribute(1, 3, gl.UNSIGNED_BYTE, true, 12);
-  attribute(2, 1, gl.UNSIGNED_BYTE, false, 15);
-  attribute(3, 3, gl.BYTE, true, 16);
-  attribute(4, 1, gl.UNSIGNED_BYTE, true, 19);
-  attribute(5, 2, gl.SHORT, false, 20);
-  for (let i = 6; i <= 8; i++) gl.vertexAttribDivisor(i, 1);
+  for (const part of [...tiles, ...models]) part.vao = pageFor(part.page);
+  const vao = tiles[0].vao;
   gl.bindVertexArray(null);
   const positions = new Float32Array(transforms.buffer);
   const bits = new Uint32Array(transforms.buffer);
@@ -2871,50 +3107,74 @@ async function loadRegion(model, packet) {
   const lightRight = norm(cross([0, 0, 1], sun)),
     lightUp = cross(sun, lightRight);
   const batches = [];
-  const fires = new Float32Array(64);
+  let work = 0;
+  const fires = new Float32Array(192);
+  const fireCells = gl.createTexture();
+  function placeLights() {
+    const side = 256,
+      cells = new Uint8Array(side * side * 2);
+    const cell = (x) => clamp(Math.floor(x * 0.25) + side / 2, 0, side - 1);
+    let lamp = 0;
+    for (const shape of models) {
+      if (!(shape.motions & (1 << 6))) continue;
+      for (let i = shape.start * 8; i < (shape.start + shape.copies) * 8; i += 8) {
+        const extent = (shape.flameHigh - shape.flameLow) * positions[i + 6];
+        const power = 0.76 * extent,
+          reach = power * 5;
+        if (power <= 0.001) continue;
+        if (lamp === fires.length) throw Error('Atlas fire capacity');
+        fires[lamp++] = positions[i];
+        fires[lamp++] = positions[i + 1];
+        fires[lamp++] = positions[i + 2] + shape.flameLow * positions[i + 6] + 0.38 * extent;
+        fires[lamp++] = power;
+        for (let y = cell(positions[i + 1] - reach); y <= cell(positions[i + 1] + reach); ++y)
+          for (let x = cell(positions[i] - reach); x <= cell(positions[i] + reach); ++x) {
+            const j = 2 * (x + y * side);
+            if (!cells[j]) cells[j] = lamp / 4;
+            cells[j + 1] = lamp / 4;
+          }
+      }
+    }
+    gl.activeTexture(gl.TEXTURE7);
+    gl.bindTexture(gl.TEXTURE_2D, fireCells);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RG8, side, side, 0, gl.RG, gl.UNSIGNED_BYTE, cells);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  placeLights();
   function prepare(focus, right, up, w, h) {
     batches.length = 0;
-    fires.fill(0);
-    let lamp = 0;
+    work = 0;
     let length = 0,
       total = 0;
-    const scale = Math.min(240, Math.max(h, w * 0.5));
     const planar = Math.hypot(up[0], up[1]),
       vertical = Math.abs(up[2]);
-    for (const level of levels) {
-      if (scale < level.minimum || scale >= level.maximum) continue;
+    for (const shape of models) {
       const start = length;
-      const [a, b] = level.bound;
-      const mid = level.center[2],
-        radius = level.halfZ;
-      let shadows = 0;
-      const end = (level.start + level.copies) * 8;
-      for (let i = level.start * 8; i < end; i += 8) {
+      const margin = shape.resting ? (field.margin - 1) * 0.5 * Math.max(w, h) : 0;
+      const wind = !shape.resting ? 0 : shape.materials & ((1 << 16) | (1 << 23)) ? 0.239 : 0.14;
+      const [a, b] = shape.bound;
+      const mid = shape.center[2],
+        radius = shape.halfZ;
+      let shadows = 0,
+        padding = 0;
+      const end = (shape.start + shape.copies) * 8;
+      for (let i = shape.start * 8; i < end; i += 8) {
         const x = positions[i] - focus[0],
           y = positions[i + 1] - focus[1],
           z = positions[i + 2] - focus[2] + mid * positions[i + 6];
         const rx = positions[i + 4] * a,
           ry = positions[i + 5] * b,
           rz = positions[i + 6] * radius;
-        const r = Math.sqrt(rx * rx + ry * ry);
+        const r = Math.sqrt(rx * rx + ry * ry) + positions[i + 6] * wind;
         const dx = Math.abs(x * right[0] + y * right[1]) - w * 0.5;
         const dy = Math.abs(x * up[0] + y * up[1] + z * up[2]) - h * 0.5;
-        if (lamp < fires.length && level.motions & (1 << 6) && scale < 36) {
-          const extent = (level.flameHigh - level.flameLow) * positions[i + 6];
-          const power = 0.76 * extent;
-          const source = positions[i + 2] + level.flameLow * positions[i + 6] + 0.38 * extent;
-          const verticalEdge =
-            Math.abs(x * up[0] + y * up[1] + (source - focus[2]) * up[2]) - h * 0.5;
-          if (power > 0.001 && Math.max(dx, verticalEdge) < 5 * power) {
-            fires[lamp++] = positions[i];
-            fires[lamp++] = positions[i + 1];
-            fires[lamp++] = source;
-            fires[lamp++] = power;
-          }
-        }
         if (dx <= r && dy <= planar * r + vertical * rz) {
           for (let k = 0; k < 8; k++) active[length++] = bits[i + k];
         } else if (Math.max(dx, dy) <= r + 3 * rz + 0.18) offscreen[shadows++] = i;
+        else if (margin && dx <= r + margin && dy <= planar * r + vertical * rz + margin)
+          offscreen[offscreen.length - ++padding] = i;
       }
       const count = (length - start) / 8;
       total += count;
@@ -2922,7 +3182,26 @@ async function loadRegion(model, packet) {
         const i = offscreen[j];
         for (let k = 0; k < 8; k++) active[length++] = bits[i + k];
       }
-      if (length > start) batches.push({ start: start * 4, count, shadows, level });
+      for (let j = 1; j <= padding; ++j) {
+        const i = offscreen[offscreen.length - j];
+        for (let k = 0; k < 8; k++) active[length++] = bits[i + k];
+      }
+      if (length > start) {
+        const batch = { start: start * 4, count, shadows, padding, shape };
+        if (shape.resting) {
+          batches.push({ ...batch, layer: 'grove', first: shape.first, length: shape.resting });
+          work += (shape.resting / 3) * count;
+        }
+        if (shape.resting < shape.length) {
+          const layer = shape.vapor ? 'volume' : shape.materials & (1 << 4) ? 'regular' : 'solid';
+          batches.push({
+            ...batch,
+            layer,
+            first: shape.first + shape.resting,
+            length: shape.length - shape.resting,
+          });
+        }
+      }
     }
     gl.bindBuffer(gl.ARRAY_BUFFER, copies);
     if (length) gl.bufferData(gl.ARRAY_BUFFER, active.subarray(0, length), gl.STREAM_DRAW);
@@ -2930,12 +3209,12 @@ async function loadRegion(model, packet) {
   }
 
   function renderBatches(focus, right, up, w, h, shade = false) {
-    for (let i = 6; i <= 8; i++) gl.disableVertexAttribArray(i);
+    let current = null;
     gl.vertexAttrib4f(7, 0, 0, 0, 0);
     let start = 0,
       count = 0;
     const draw = () => {
-      if (count) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_INT, start * 4);
+      if (count) gl.drawElements(gl.TRIANGLES, count, gl.UNSIGNED_SHORT, start * 2);
       count = 0;
     };
     for (const tile of tiles) {
@@ -2947,28 +3226,73 @@ async function loadRegion(model, packet) {
         draw();
         continue;
       }
+      if (current !== tile.vao) {
+        draw();
+        current = tile.vao;
+        gl.bindVertexArray(current);
+      }
       if (!count) start = tile.first;
       count += tile.length;
     }
     draw();
-    renderCopies(shade, false);
+    renderCopies(shade, 'regular');
   }
-  function renderCopies(shade, volumes) {
-    if (!batches.length) return;
-    gl.bindBuffer(gl.ARRAY_BUFFER, copies);
-    for (let i = 6; i <= 8; i++) gl.enableVertexAttribArray(i);
-    for (const batch of batches) {
-      if (batch.level.vapor !== volumes) continue;
+  function castCanopy({ center, radius }) {
+    const groups = [];
+    let cursor = 0;
+    for (const shape of models) {
+      if (!shape.resting) continue;
+      const start = cursor,
+        end = (shape.start + shape.copies) * 8;
+      const [a, b] = shape.bound;
+      for (let i = shape.start * 8; i < end; i += 8) {
+        const x = positions[i] - center[0],
+          y = positions[i + 1] - center[1],
+          z = positions[i + 2] - center[2] + shape.center[2] * positions[i + 6];
+        const pad =
+          radius +
+          a * positions[i + 4] +
+          b * positions[i + 5] +
+          (0.24 + shape.halfZ) * positions[i + 6];
+        if (
+          Math.abs(x * lightRight[0] + y * lightRight[1]) > pad ||
+          Math.abs(x * lightUp[0] + y * lightUp[1] + z * lightUp[2]) > pad
+        )
+          continue;
+        for (let k = 0; k < 8; k++) active[cursor++] = bits[i + k];
+      }
+      if (cursor > start)
+        groups.push({
+          shape,
+          layer: 'grove',
+          start: start * 4,
+          count: (cursor - start) / 8,
+          first: shape.first,
+          length: shape.resting,
+        });
+    }
+    if (!cursor) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, casters);
+    gl.bufferData(gl.ARRAY_BUFFER, active.subarray(0, cursor), gl.STREAM_DRAW);
+    renderCopies(false, 'grove', false, groups, casters);
+  }
+  function renderCopies(shade, layer, expanded = false, groups = batches, stream = copies) {
+    if (!groups.length) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, stream);
+    for (const batch of groups) {
+      if (batch.layer !== layer) continue;
+      gl.bindVertexArray(batch.shape.vao);
+      for (let i = 6; i <= 8; i++) gl.enableVertexAttribArray(i);
       gl.vertexAttribPointer(6, 4, gl.FLOAT, false, 32, batch.start);
       gl.vertexAttribPointer(7, 3, gl.FLOAT, false, 32, batch.start + 16);
       gl.vertexAttribPointer(8, 3, gl.UNSIGNED_BYTE, true, 32, batch.start + 28);
-      const count = batch.count + (shade ? batch.shadows : 0);
+      const count = batch.count + (shade ? batch.shadows : 0) + (expanded ? batch.padding : 0);
       if (count)
         gl.drawElementsInstanced(
           gl.TRIANGLES,
-          batch.level.length,
-          gl.UNSIGNED_INT,
-          batch.level.first * 4,
+          batch.length,
+          gl.UNSIGNED_SHORT,
+          batch.first * 2,
           count,
         );
     }
@@ -2979,22 +3303,43 @@ async function loadRegion(model, packet) {
     gl.uniform1i(location, unit);
   }
   let prior = null;
-  function present({ eye, right, up }, center, w, h, seconds) {
+  function present({ eye, right, up }, center, w, h, seconds, reference = false) {
     const now = [...right, ...up, ...center, w, h];
     if (!prior || now.some((v, i) => prior[i] !== v)) {
       prepare(center, right, up, w, h);
       prior = now;
     }
     const phase = (seconds * Math.PI) / 24;
-    const span = Math.max(w, h) * 0.78 + 5;
-    const step = (span * 2) / shadowSize;
-    const light = translated(sun, lightRight, lightUp, center, span * 2, span * 2, 384);
+    const radius = Math.max(w, h) * 0.78 + 5;
+    const matrix = translated(sun, lightRight, lightUp, center, radius * 2, radius * 2, 384);
     for (let i = 12; i <= 13; i++)
-      light[i] = (Math.round(light[i] * shadowSize * 0.5) * 2) / shadowSize;
+      matrix[i] = (Math.round(matrix[i] * shadowSize * 0.5) * 2) / shadowSize;
     gl.enable(gl.DEPTH_TEST);
     gl.disable(gl.CULL_FACE);
     gl.disable(gl.BLEND);
     gl.depthMask(true);
+    const oversample = clamp(Math.sqrt(3250000 / (canvas.width * canvas.height)), 1, 1.35);
+    const dw = Math.round(canvas.width * oversample),
+      dh = Math.round(canvas.height * oversample);
+    const projection = translated(eye, right, up, center, w, h, 512);
+    const budget = reference ? 0 : work;
+    model.refreshed = field.prepare(
+      projection,
+      eye,
+      center,
+      w,
+      dw,
+      dh,
+      budget,
+      layers,
+      renderCopies,
+    );
+    model.samples = field.points;
+    model.foliage = work;
+    const lamp = field.sunlight(center, radius, matrix, budget, castCanopy);
+    model.redrawn = field.cachedShadow && lamp.matrix === matrix;
+    const light = lamp.matrix;
+    const step = (lamp.radius * 2) / shadowSize;
     gl.bindVertexArray(vao);
     gl.bindFramebuffer(gl.FRAMEBUFFER, buffer);
     gl.viewport(0, 0, shadowSize, shadowSize);
@@ -3002,31 +3347,45 @@ async function loadRegion(model, packet) {
     gl.useProgram(sunPass.obj);
     gl.uniform1i(sunPass.u.shadowPass, 1);
     gl.uniform1f(sunPass.u.phase, phase);
-    gl.uniform1f(sunPass.u.span, h);
     gl.uniformMatrix4fv(sunPass.u.viewProjection, false, light);
-    renderBatches(center, lightRight, lightUp, 2 * span, 2 * span, true);
-    const oversample = clamp(Math.sqrt(3250000 / (canvas.width * canvas.height)), 1, 1.35);
-    const dw = Math.round(canvas.width * oversample),
-      dh = Math.round(canvas.height * oversample);
+    renderBatches(lamp.center, lightRight, lightUp, 2 * lamp.radius, 2 * lamp.radius, true);
+    renderCopies(true, 'solid');
+    if (field.cachedShadow) field.shadow(light, phase);
+    else {
+      gl.useProgram(groveDepth.obj);
+      gl.uniform1f(groveDepth.u.phase, phase);
+      gl.uniformMatrix4fv(groveDepth.u.viewProjection, false, light);
+      renderCopies(true, 'grove');
+    }
     target.bind(dw, dh);
     gl.clearColor(0.03137, 0.09804, 0.19216, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.useProgram(lit.obj);
-    const u = lit.u;
-    gl.uniform1f(u.phase, phase);
-    gl.uniform1i(u.shadowPass, 0);
-    gl.uniformMatrix4fv(u['fires[0]'], false, fires);
-    const projection = translated(eye, right, up, center, w, h, 512);
-    gl.uniformMatrix4fv(u.viewProjection, false, projection);
-    gl.uniformMatrix4fv(u.sunlight, false, light);
-    gl.uniform3fv(u.eye, eye);
-    gl.uniform3fv(u.sun, sun);
-    gl.uniform1f(u.footprint, step);
-    gl.uniform1f(u.span, h);
-    sample(0, shadow, u.shade);
-    sample(1, layers[0], u._SurfaceColors, gl.TEXTURE_2D_ARRAY);
-    sample(2, layers[1], u._SurfaceRelief, gl.TEXTURE_2D_ARRAY);
+    function lighting(shader) {
+      gl.useProgram(shader.obj);
+      const u = shader.u;
+      gl.uniform1f(u.phase, phase);
+      gl.uniform1i(u.shadowPass, 0);
+      gl.uniformMatrix4fv(u['fires[0]'], false, fires);
+      gl.uniformMatrix4fv(u.viewProjection, false, projection);
+      gl.uniformMatrix4fv(u.sunlight, false, light);
+      gl.uniform3fv(u.eye, eye);
+      gl.uniform3fv(u.sun, sun);
+      gl.uniform1f(u.footprint, step);
+      gl.uniform1f(u.span, h);
+      sample(0, shadow, u.shade);
+      sample(7, fireCells, u.fireCells);
+      sample(1, layers[0], u._SurfaceColors, gl.TEXTURE_2D_ARRAY);
+      sample(2, layers[1], u._SurfaceRelief, gl.TEXTURE_2D_ARRAY);
+    }
+    lighting(lit);
     renderBatches(center, right, up, w, h);
+    lighting(solid);
+    renderCopies(false, 'solid');
+    if (field.points) field.display(lighting);
+    else {
+      lighting(grove);
+      renderCopies(false, 'grove');
+    }
     gl.bindVertexArray(null);
     gl.disable(gl.DEPTH_TEST);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
@@ -3037,7 +3396,7 @@ async function loadRegion(model, packet) {
     gl.uniform1f(finish.u.planeScale, w / dw);
     gl.uniform1f(finish.u.depthSpan, 1024);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    if (batches.some((batch) => batch.level.vapor && batch.count)) {
+    if (batches.some((batch) => batch.shape.vapor && batch.count)) {
       gl.useProgram(vapor.obj);
       gl.bindVertexArray(vao);
       gl.uniformMatrix4fv(vapor.u.viewProjection, false, projection);
@@ -3046,12 +3405,11 @@ async function loadRegion(model, packet) {
       gl.uniform2f(vapor.u.viewport, canvas.width, canvas.height);
       gl.uniform3f(vapor.u.ray, -eye[0], -eye[1], -eye[2]);
       gl.uniform1f(vapor.u.phase, phase);
-      gl.uniform1f(vapor.u.span, h);
       gl.enable(gl.CULL_FACE);
       gl.cullFace(gl.BACK);
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
-      renderCopies(false, true);
+      renderCopies(false, 'volume');
       gl.disable(gl.BLEND);
       gl.disable(gl.CULL_FACE);
       gl.bindVertexArray(null);
@@ -3066,7 +3424,7 @@ async function loadRegion(model, packet) {
   model.vao = vao;
 }
 
-const sources = {"world-data": ["world-27e67383cb3f58.bin", 10945361], "map-data": ["map-60cad9a2b96286.bin", 31343009]};
+const sources = {"world-data": ["world-27e67383cb3f58.bin", 10945361], "map-data": ["map-40153a7a6790e6.bin", 29914853]};
 const scenes = [
   {"name":"Melovka","at":[-21.84,-41.26,2.289],"span":8.728,"yaw":4,"pitch":40,"title":"Меловка","portrait":11.937,"group":"Королевский тракт"},
   {"name":"NorthBridge","at":[-21.315,-42.127,1.38],"span":2.283,"yaw":5,"pitch":34,"title":"Большой мост","portrait":2.495,"group":"Королевский тракт"},
@@ -3191,7 +3549,7 @@ function wave(now) {
     return;
   }
   const delta = lastWave ? now - lastWave : 0;
-  const rate = view[5] > 57 ? 18 : 30;
+  const rate = 30;
   if (!lastWave) lastWave = now;
   if (delta >= 1000 / rate - 1) {
     lastWave = now;
